@@ -151,7 +151,8 @@ class ChatTools:
 
     # --- 조회 ---
 
-    def list_pending_approvals(self, limit: int = 10) -> dict:
+    def list_pending_approvals(self, limit: int = 30) -> dict:
+        total = len(self.repo.list_messages(status="pending_approval", limit=500))
         msgs = self.repo.list_messages(status="pending_approval", limit=max(1, min(int(limit), 30)))
         leads = self.repo.leads_by_ids([m["lead_id"] for m in msgs])
         items = []
@@ -159,7 +160,10 @@ class ChatTools:
             self.st.known_messages.add(m["id"])
             self.st.known_leads.add(m["lead_id"])
             items.append(self._message_view(m, leads.get(m["lead_id"])) | {"lead_id": m["lead_id"], "created_at": m.get("created_at")})
-        return {"count": len(items), "items": items}
+        out = {"total_pending": total, "shown": len(items), "items": items}
+        if total > len(items):
+            out["note"] = f"전체 {total}건 중 {len(items)}건만 보여 줍니다. 나머지는 회사명으로 찾거나 다시 요청해야 합니다."
+        return out
 
     def get_message(self, message_id: str | None = None) -> dict:
         mid = self._mid(message_id)

@@ -456,6 +456,20 @@ def test_chat_lists_then_sends_found_message_and_caps_per_turn(repo, monkeypatch
     assert repo.messages[mid]["status"] == "sent"
 
 
+def test_chat_pending_list_reports_total_beyond_default_view(repo, monkeypatch):
+    make_pending(repo, monkeypatch)
+    for _ in range(11):
+        repo.insert_message("L1", "R", "email", {"subject": "s", "body": "b"})
+        m = list(repo.messages.values())[-1]
+        m["status"] = "pending_approval"
+    st = chat.ChatState(user="u", channel="web", user_text="대기 몇 건", session_id="s")
+    tools = chat.ChatTools(repo, load_settings(), st, llm=None, new_log=lambda: MemoryRunLog())
+    out = tools.list_pending_approvals()
+    assert out["total_pending"] == 12 and out["shown"] == 12 and "note" not in out
+    out = tools.list_pending_approvals(limit=5)
+    assert out["total_pending"] == 12 and out["shown"] == 5 and "12건 중 5건" in out["note"]
+
+
 def test_chat_feedback_rejects_legal_notice_and_remove_requires_order(repo, monkeypatch):
     mid = make_pending(repo, monkeypatch)
     out, _ = run(repo, "수신 거부 안내는 앞으로 빼줘", [

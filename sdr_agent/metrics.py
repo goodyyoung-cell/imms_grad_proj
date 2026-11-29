@@ -201,6 +201,17 @@ def fmt_pct(x: float | None) -> str:
     return "-" if x is None else f"{x * 100:.0f}%"
 
 
+LABELS_REJECT = {"factual_error": "사실과 다름", "tone": "어조가 맞지 않음", "wrong_target": "연락하면 안 되는 대상",
+                 "forbidden_phrase": "금지 표현·과장", "other": "기타", "unspecified": "사유 미기재"}
+LABELS_CHANNEL = {"admin": "관리 화면", "slack": "Slack 버튼", "cli": "CLI", "chat_web": "웹 챗", "chat_slack": "Slack 챗"}
+LABELS_CLASS = {"interested": "관심 표명", "question": "질문", "not_now": "나중에", "not_decision_maker": "결정권자 아님",
+                "out_of_office": "부재 자동응답", "unsubscribe": "수신 거부", "unclear": "불명확", "unclassified": "미분류"}
+LABELS_WORKFLOW = {"research": "기업 리서치", "draft": "메일 초안", "reply_triage": "답장 분류", "handoff": "인계 요약",
+                   "call_script": "콜 스크립트", "chat": "챗"}
+LABELS_OUTCOME = {"interested": "관심(미팅 의사)", "not_now": "나중에", "needs_info": "자료 필요", "no_answer": "부재중",
+                  "voicemail": "음성 메시지", "wrong_contact": "담당자 아님", "unsubscribe": "연락 거부"}
+
+
 def to_rows(m: dict[str, Any]) -> list[tuple[str, str, Any]]:
     """보고서에 붙일 수 있게 (구분, 지표, 값) 행으로 편다. CSV로 내려받는다."""
     a = m["approval"]
@@ -210,19 +221,20 @@ def to_rows(m: dict[str, Any]) -> list[tuple[str, str, Any]]:
         ("승인", "대기 시간 중앙값(초)", a["wait_median_s"]), ("승인", "대기 시간 90분위(초)", a["wait_p90_s"]),
         ("승인", "사람이 검토한 시간 중앙값(초)", a["review_median_s"]), ("승인", "수정한 정도 평균(0~1)", a["edit_change_mean"]),
     ]
-    rows += [("반려 사유", k, v) for k, v in a["reject_reasons"].items()]
-    rows += [("승인 경로", k or "-", v) for k, v in a["by_channel"].items()]
-    rows += [("답장 분류", k, v) for k, v in m["replies"]["by_class"].items()]
+    rows += [("반려 사유", LABELS_REJECT.get(k, k), v) for k, v in a["reject_reasons"].items()]
+    rows += [("승인 경로", LABELS_CHANNEL.get(k or "-", k or "-"), v) for k, v in a["by_channel"].items()]
+    rows += [("답장 분류", LABELS_CLASS.get(k, k), v) for k, v in m["replies"]["by_class"].items()]
     rows.append(("답장", "사람이 처리한 비율", m["replies"]["human_rate"]))
     for wf, s in m["runs"].items():
-        rows += [("에이전트 실행", f"{wf} 횟수", s["n"]), ("에이전트 실행", f"{wf} 성공률", s["success_rate"]),
-                 ("에이전트 실행", f"{wf} 소요 시간 중앙값(초)", s["median_s"])]
+        wl = LABELS_WORKFLOW.get(wf, wf)
+        rows += [("에이전트 실행", f"{wl} 횟수", s["n"]), ("에이전트 실행", f"{wl} 성공률", s["success_rate"]),
+                 ("에이전트 실행", f"{wl} 소요 시간 중앙값(초)", s["median_s"])]
     rows.append(("처리 속도", "리드 유입에서 첫 초안까지 중앙값(초)", m["first_draft"]["median_s"]))
     c = m.get("calls")
     if c:
         rows += [("전화", "과제 수", c["total"]), ("전화", "통화 완료", c["done"]), ("전화", "대기", c["pending"]),
                  ("전화", "메일 수신 확인 비율", c["email_received_rate"])]
-        rows += [("통화 결과", k, v) for k, v in c["outcomes"].items()]
+        rows += [("통화 결과", LABELS_OUTCOME.get(k, k), v) for k, v in c["outcomes"].items()]
     for c in m["compare"]:
         rows += [("수작업 대비", f"{c['label']} 수작업 중앙값(초)", c["manual_median_s"]),
                  ("수작업 대비", f"{c['label']} 에이전트 실행 중앙값(초)", c["agent_median_s"]),

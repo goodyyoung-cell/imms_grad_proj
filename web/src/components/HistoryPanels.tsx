@@ -59,7 +59,8 @@ export function ApprovalHistoryPanel() {
       a.channel, REASON_CODES.find((r) => r.value === a.reason_code)?.label ?? a.reason_code, a.note]),
   ]);
   const secs = rows.map((a) => a.review_seconds).filter((x): x is number => x != null).sort((x, y) => x - y);
-  const median = secs.length ? secs[Math.floor(secs.length / 2)] : null;
+  const mid = Math.floor(secs.length / 2);
+  const median = secs.length ? Math.round(secs.length % 2 ? secs[mid] : (secs[mid - 1] + secs[mid]) / 2) : null;
   const counts = { approved: 0, edited: 0, rejected: 0 };
   rows.forEach((a) => { counts[a.decision] += 1; });
 

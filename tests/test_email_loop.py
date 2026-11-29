@@ -99,8 +99,9 @@ class FakeRepo:
         return dict(self.messages[message_id])
 
     def list_messages(self, lead_id=None, status=None, limit=50):
-        return [dict(m) for m in self.messages.values()
+        rows = [dict(m) for m in self.messages.values()
                 if (lead_id is None or m["lead_id"] == lead_id) and (status is None or m["status"] == status)]
+        return rows[:limit]
 
     def update_message(self, message_id, fields):
         m = self.messages[message_id]
