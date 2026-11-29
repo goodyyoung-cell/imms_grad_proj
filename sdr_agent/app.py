@@ -16,6 +16,7 @@ from __future__ import annotations
 import hmac
 import json
 import logging
+import re
 from datetime import datetime, timezone
 from urllib.parse import parse_qs
 
@@ -39,6 +40,23 @@ logger = logging.getLogger(__name__)
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
 logging.basicConfig(level=logging.INFO)
+
+_SECRET_PARAM = re.compile(r"((?:crtfc_key|api_key|apikey|access_token|token|key)=)[^&\s\"']+", re.IGNORECASE)
+
+
+def redact_secrets(text: str) -> str:
+    """로그에 찍히는 요청 주소의 비밀값(예: DART 키)을 가린다."""
+    return _SECRET_PARAM.sub(r"\1***", text)
+
+
+class _RedactFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg, record.args = redact_secrets(record.getMessage()), None
+        return True
+
+
+for _handler in logging.getLogger().handlers:
+    _handler.addFilter(_RedactFilter())
 app = FastAPI(title="SDR Agent", description="도메인 특화 AI SDR 에이전트 백엔드. 화면 개발은 docs/frontend-handoff.md")
 app.add_middleware(
     CORSMiddleware,

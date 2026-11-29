@@ -13,6 +13,15 @@ def test_extract_text_and_same_site_links():
     assert r["links"] == [{"url": "https://a.kr/about", "text": "회사 소개"}]
 
 
+def test_log_redaction_hides_api_keys_in_request_urls():
+    from sdr_agent.app import redact_secrets
+
+    url = "HTTP Request: GET https://opendart.fss.or.kr/api/list.json?crtfc_key=abc123SECRET&corp_code=0001 \"HTTP/1.1 200 OK\""
+    out = redact_secrets(url)
+    assert "abc123SECRET" not in out and "crtfc_key=***&corp_code=0001" in out
+    assert redact_secrets("GET /rest/v1/leads?select=id&limit=1") == "GET /rest/v1/leads?select=id&limit=1"
+
+
 def test_jobs_require_token(monkeypatch):
     monkeypatch.setenv("JOB_TOKEN", "secret")
     from sdr_agent.app import app
