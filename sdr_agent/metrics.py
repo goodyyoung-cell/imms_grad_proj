@@ -2,6 +2,7 @@
 
 계획서 평가 항목 중 이 코드가 다루는 것
 - 고객당 처리 시간, 일정 시간 내 처리 가능 고객 수: 에이전트 실행 시간 + 사람이 검토한 시간 대 수작업 시간 (수작업은 POST /admin/baseline 으로 기록)
+- 절감 시간: 수작업 대비 AI 보조로 줄어든 시간과 비율. 수작업 기준이 가상 추정인지 실측인지는 baseline.source로 구분한다
 - 응답의 정확성·일관성: 수정 없이 승인된 비율, 수정한 정도(문자 단위 변화량), 반려 사유
 - 인계·답장 처리: 답장 분류 분포, 사람에게 넘어간 비율
 
@@ -25,6 +26,9 @@ TASKS = {
 }
 # 수작업 과제 → 에이전트 실행(workflow). 선별은 리서치 실행 안에서 함께 처리되므로 따로 재지 않는다
 TASK_WORKFLOW = {"research": "research", "draft": "draft", "handoff": "handoff", "reply_triage": "reply_triage"}
+# 라벨이 이 문구로 시작하는 수작업 기록은 실측이 아니라 가정한 값(가상 추정)이다
+VIRTUAL_LABEL_PREFIX = "가상 추정"
+BASELINE_SOURCE_LABELS = {"virtual": "가상 추정(실측 아님)", "measured": "실측", "mixed": "가상 추정과 실측 혼합"}
 
 
 def _dt(value: Any) -> datetime | None:
@@ -51,6 +55,28 @@ def _p90(xs: list[float]) -> float | None:
         return None
     s = sorted(xs)
     return float(s[min(len(s) - 1, int(round(0.9 * (len(s) - 1))))])
+
+
+def saved(manual_s: float | None, ai_s: float | None) -> tuple[float | None, float | None]:
+    """수작업 대비 절감 (절감 초, 절감 비율). AI 보조가 더 느리면 둘 다 음수. 비교할 값이 없거나 수작업이 0 이하이면 (None, None)."""
+    if manual_s is None or ai_s is None or manual_s <= 0:
+        return None, None
+    return manual_s - ai_s, 1 - ai_s / manual_s
+
+
+def baseline_info(timings: list[dict]) -> dict[str, Any]:
+    """수작업 기준 기록의 출처. 모두 가상 추정이면 virtual, 모두 실측이면 measured, 섞여 있으면 mixed, 기록이 없으면 None."""
+    rows = [t for t in timings if t.get("task") in TASKS]
+    virtual = sum(1 for t in rows if str(t.get("label") or "").strip().startswith(VIRTUAL_LABEL_PREFIX))
+    if not rows:
+        source = None
+    elif virtual == len(rows):
+        source = "virtual"
+    elif virtual == 0:
+        source = "measured"
+    else:
+        source = "mixed"
+    return {"source": source, "n": len(rows)}
 
 
 def change_ratio(original: str, edited: str) -> float:
@@ -127,9 +153,11 @@ def compute(*, messages: list[dict], approvals: list[dict], replies: list[dict],
         agent = run_stats.get(TASK_WORKFLOW.get(task, ""), {}).get("median_s") if task in TASK_WORKFLOW else None
         review = (_med(initial_reviews) or approval["review_median_s"]) if task == "draft" else None
         ai = (agent + (review or 0)) if agent is not None else None
+        saved_s, saved_pct = saved(m_med, ai)
         compare.append({"task": task, "label": label, "manual_n": len(manual[task]), "manual_median_s": m_med,
                         "agent_median_s": agent, "review_median_s": review, "ai_assisted_s": ai,
-                        "speedup": (m_med / ai) if (m_med and ai) else None})
+                        "speedup": (m_med / ai) if (m_med and ai) else None,
+                        "saved_s": saved_s, "saved_pct": saved_pct})
 
     core = [c for c in compare if c["task"] in ("research", "prioritize", "draft")]
     per_lead = None
@@ -138,12 +166,15 @@ def compute(*, messages: list[dict], approvals: list[dict], replies: list[dict],
         ai_parts = [c["ai_assisted_s"] for c in core if c["task"] != "prioritize"]  # 선별은 리서치 실행에 포함
         if all(p is not None for p in ai_parts):
             ai_total = sum(ai_parts)
+            saved_s, saved_pct = saved(manual_total, ai_total)
             per_lead = {"manual_s": manual_total, "ai_s": ai_total, "manual_per_hour": 3600 / manual_total,
-                        "ai_per_hour": 3600 / ai_total if ai_total else None}
+                        "ai_per_hour": 3600 / ai_total if ai_total else None,
+                        "saved_s": saved_s, "saved_pct": saved_pct,
+                        "hours_saved_per_100_leads": saved_s * 100 / 3600 if saved_s is not None else None}
 
     return {"approval": approval, "replies": reply_stats, "runs": run_stats, "calls": call_stats(calls or []),
             "first_draft": {"n": len(first), "median_s": _med(first)}, "compare": compare, "per_lead": per_lead,
-            "leads": {"total": len(leads), "with_draft": len(first_msg)}}
+            "baseline": baseline_info(timings), "leads": {"total": len(leads), "with_draft": len(first_msg)}}
 
 
 def timing_stats(timings: list[dict]) -> dict[str, dict]:
@@ -196,9 +227,16 @@ def to_rows(m: dict[str, Any]) -> list[tuple[str, str, Any]]:
         rows += [("수작업 대비", f"{c['label']} 수작업 중앙값(초)", c["manual_median_s"]),
                  ("수작업 대비", f"{c['label']} 에이전트 실행 중앙값(초)", c["agent_median_s"]),
                  ("수작업 대비", f"{c['label']} 에이전트+검토(초)", c["ai_assisted_s"]),
-                 ("수작업 대비", f"{c['label']} 배율(수작업/AI 보조)", c["speedup"])]
+                 ("수작업 대비", f"{c['label']} 배율(수작업/AI 보조)", c["speedup"]),
+                 ("수작업 대비", f"{c['label']} 절감 시간(초)", c["saved_s"]),
+                 ("수작업 대비", f"{c['label']} 절감률", c["saved_pct"])]
     if m["per_lead"]:
         p = m["per_lead"]
         rows += [("처리 속도", "리드 1건 수작업(초)", p["manual_s"]), ("처리 속도", "리드 1건 AI 보조(초)", p["ai_s"]),
-                 ("처리 속도", "시간당 처리 리드 수 수작업", p["manual_per_hour"]), ("처리 속도", "시간당 처리 리드 수 AI 보조", p["ai_per_hour"])]
+                 ("처리 속도", "시간당 처리 리드 수 수작업", p["manual_per_hour"]), ("처리 속도", "시간당 처리 리드 수 AI 보조", p["ai_per_hour"]),
+                 ("처리 속도", "리드 1건 절감 시간(초)", p["saved_s"]), ("처리 속도", "리드 1건 절감률", p["saved_pct"]),
+                 ("처리 속도", "리드 100건당 절감 시간(시간)", p["hours_saved_per_100_leads"])]
+    b = m.get("baseline")
+    if b:
+        rows += [("수작업 기준", "출처", BASELINE_SOURCE_LABELS.get(b["source"], "-")), ("수작업 기준", "기록 수", b["n"])]
     return rows

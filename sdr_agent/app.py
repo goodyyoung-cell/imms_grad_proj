@@ -571,7 +571,13 @@ def admin_notify_test(body: NotifyTest | None = None, p: admin_auth.Principal = 
 
 @app.get("/admin/metrics", dependencies=auth)
 def admin_metrics(repo: Repo = Depends(get_repo)) -> dict:
-    """평가 지표. rows는 보고서·CSV용으로 펼친 [구분, 지표, 값] 목록."""
+    """평가 지표. rows는 보고서·CSV용으로 펼친 [구분, 지표, 값] 목록.
+
+    compare[]와 per_lead에는 수작업 대비 절감 시간(saved_s, saved_pct)이 들어 있고,
+    per_lead에는 리드 100건당 절감 시간(hours_saved_per_100_leads)도 있다.
+    baseline은 수작업 기준 기록의 출처({source: virtual | measured | mixed | null, n})로,
+    라벨이 "가상 추정"으로 시작하는 기록은 실측이 아닌 가정한 값이다.
+    """
     m = metrics.compute(messages=repo.list_messages(limit=5000), approvals=repo.list_all_approvals(),
                         replies=repo.list_all_replies(), runs=repo.list_runs(limit=5000),
                         leads=repo.list_all_leads(), timings=repo.list_manual_timings(),

@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockMode } from "../api/client";
+import { api, mockMode } from "../api/client";
 import { mockRequest, resetMock } from "../api/mock";
 import { ApprovalPanel } from "../components/ApprovalPanel";
 import { CallPanel } from "../components/CallPanel";
+import { MetricsPanel } from "../components/MetricsPanel";
 import { ToastProvider } from "../toast";
 import type { CallTask, Message } from "../types";
 
@@ -71,5 +72,26 @@ describe("전화 패널", () => {
     expect(done).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: /연락 거부로 기록하고 중단/ }));
     await waitFor(() => expect(done).toHaveBeenCalled());
+  });
+});
+
+describe("평가 지표 화면", () => {
+  it("시간 절감 요약과 과제별 절감률을 보여 주고 가상 추정임을 알린다", async () => {
+    wrap(<MetricsPanel />);
+    await screen.findByText("AI 에이전트의 시간 절감");
+    expect(screen.getByText(/사람 수작업 시간은 가상 추정입니다\. 실측으로 교체 예정/)).toBeTruthy();
+    expect(screen.getAllByText("리드 100건당 절감 시간").length).toBeGreaterThan(0);
+    const table = document.querySelector(".saving-table") as HTMLElement;
+    const row = within(table).getByText("기업 리서치", { selector: "td" }).closest("tr")!;
+    expect(row.textContent).toContain("%");
+    expect(screen.getByText("사람 수작업 (가상 추정)")).toBeTruthy();
+  });
+
+  it("옛 백엔드 응답(절감 필드 없음)이면 요약 카드 없이 기존 표만 보여 준다", async () => {
+    vi.spyOn(api, "metrics").mockResolvedValue({ rows: [["승인", "결정 수", 4]] as unknown as string[][] });
+    wrap(<MetricsPanel />);
+    await screen.findByText("결정 수");
+    expect(screen.queryByText("AI 에이전트의 시간 절감")).toBeNull();
+    vi.restoreAllMocks();
   });
 });

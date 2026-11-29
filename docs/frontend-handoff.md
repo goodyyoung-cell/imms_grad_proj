@@ -147,7 +147,7 @@ Slack 알림의 딥링크는 `ADMIN_WEB_URL` 기준으로 아래 주소를 연�
 | 메서드·주소 | 설명 |
 |-------------|------|
 | `POST /admin/messages/{id}/decision` | 기존 본문에 선택 항목 추가: `reason_code`(`factual_error`, `tone`, `wrong_target`, `forbidden_phrase`, `other`. 반려 때 보낸다), `review_seconds`(화면에서 검토한 초) |
-| `GET /admin/metrics` | 평가 지표(`approval`, `replies`, `runs`, `calls`, `first_draft`, `compare`, `per_lead`, `leads`)와 CSV용 `rows`(`[구분, 지표, 값]` 목록) |
+| `GET /admin/metrics` | 평가 지표(`approval`, `replies`, `runs`, `calls`, `first_draft`, `compare`, `per_lead`, `baseline`, `leads`)와 CSV용 `rows`(`[구분, 지표, 값]` 목록). `compare[]`는 과제별 `manual_median_s`, `agent_median_s`, `review_median_s`, `ai_assisted_s`, `speedup`에 더해 `saved_s`(수작업 - AI 보조, 초)와 `saved_pct`(1 - AI 보조/수작업, 비교할 값이 없으면 null, AI 보조가 더 느리면 음수)를 담는다. `per_lead`(핵심 과제 기준이 모두 있을 때만 객체, 아니면 null)는 `manual_s`, `ai_s`, `manual_per_hour`, `ai_per_hour`에 더해 `saved_s`, `saved_pct`, `hours_saved_per_100_leads`(리드 100건당 줄어드는 시간)를 담는다. `baseline`은 `{source, n}`이며 `source`는 `virtual`(모두 가상 추정), `measured`(모두 실측), `mixed`, 기록이 없으면 `null`, `n`은 수작업 기록 수다. 라벨이 "가상 추정"으로 시작하는 기록은 실측이 아니므로 `source`가 `virtual`이나 `mixed`이면 화면에 가상 추정임을 알려 주세요 |
 | `GET /admin/baseline` | 수작업 기준 시간 목록(`timings`), 과제 이름(`tasks`), 과제별 통계(`stats`: n, median, mean) |
 | `POST /admin/baseline` | `{task, minutes 또는 seconds, label?}`. `task`는 `research`, `prioritize`, `draft`, `handoff`, `reply_triage`. 기록자는 로그인 이름. 0초 초과 8시간 이하 |
 | `POST /admin/leads/{id}/consent` | `{note}` 수신 동의를 직접 확인한 근거. 로그인 이름이 함께 남는다 |

@@ -145,7 +145,7 @@ def repo():
 def good_draft_llm():
     return ScriptedLLM([
         LLMResponse("체험 조건을 찾아봅니다", [call("search_kb", query="무료 체험")]),
-        LLMResponse("제출합니다", [call("submit_draft", subject="한빛몰 성수기 문의 응대 관련",
+        LLMResponse("제출합니다", [call("submit_draft", subject="한빛몰 성수기 문의 응대를 도와드립니다",
                                          body="김가상 팀장님, 안녕하세요. 14일 무료 체험으로 먼저 확인해 보실 수 있습니다. 20분 통화 가능하실까요?",
                                          fact_ids_used=["F1"], kb_ids=["02_pricing#무료 체험"])]),
     ])
@@ -165,9 +165,9 @@ def test_kb_finds_relevant_section_and_nothing_for_offtopic():
 def test_draft_rejects_ungrounded_price_then_accepts_fix():
     llm = ScriptedLLM([
         # 가격을 말했는데 가격 자료를 검색하지 않음 → 오류로 돌려받고 다시 씀
-        LLMResponse("", [call("submit_draft", subject="안녕하세요", body="1인당 월 1만원입니다.")]),
+        LLMResponse("", [call("submit_draft", subject="문의 응대를 도와드립니다", body="1인당 월 1만원입니다.")]),
         LLMResponse("", [call("search_kb", query="무료 체험")]),
-        LLMResponse("", [call("submit_draft", subject="안녕하세요", body="14일 무료 체험이 있습니다.",
+        LLMResponse("", [call("submit_draft", subject="문의 응대를 도와드립니다", body="14일 무료 체험이 있습니다.",
                               kb_ids=["02_pricing#무료 체험"])]),
     ])
     log = MemoryRunLog()
@@ -181,9 +181,9 @@ def test_draft_rejects_ungrounded_price_then_accepts_fix():
 
 def test_draft_rejects_kb_id_not_retrieved_and_unknown_fact():
     llm = ScriptedLLM([
-        LLMResponse("", [call("submit_draft", subject="s", body="b", kb_ids=["01_product#주요 기능"])]),
-        LLMResponse("", [call("submit_draft", subject="s", body="b", fact_ids_used=["F999"])]),
-        LLMResponse("", [call("submit_draft", subject="s", body="데모 요청 감사합니다.", fact_ids_used=["F1"])]),
+        LLMResponse("", [call("submit_draft", subject="문의 응대를 도와드립니다", body="b", kb_ids=["01_product#주요 기능"])]),
+        LLMResponse("", [call("submit_draft", subject="문의 응대를 도와드립니다", body="b", fact_ids_used=["F999"])]),
+        LLMResponse("", [call("submit_draft", subject="문의 응대를 도와드립니다", body="데모 요청 감사합니다.", fact_ids_used=["F1"])]),
     ])
     out = run_draft(LEAD, FACTS, SCORE, llm, MemoryRunLog())
     assert out["draft"]["citations"] == [{"type": "fact", "id": "F1"}]
@@ -333,7 +333,7 @@ def test_first_mail_sent_creates_call_task_with_default_script(repo):
     s = task["script"]
     assert task["message_id"] == message_id
     assert s["compliance"] == COMPLIANCE
-    assert "잘 받아 보셨을까요" in s["opening"] and "한빛몰 성수기 문의 응대 관련" in s["opening"]  # 1. 수신 확인
+    assert "잘 받아 보셨을까요" in s["opening"] and "한빛몰 성수기 문의 응대를 도와드립니다" in s["opening"]  # 1. 수신 확인
     assert "미팅은 언제쯤" in s["meeting_ask"]                                                    # 2. 미팅 희망 시기
     assert s["compelling_questions"] == DEFAULT_CR_QUESTIONS                                      # 3. Compelling Reason
     assert all(o["kb_ids"][0].startswith("04_objections") for o in s["objections"])

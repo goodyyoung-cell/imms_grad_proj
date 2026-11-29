@@ -8,6 +8,7 @@ import type {
 import fixtures from "./fixtures.json";
 import { ApiError } from "./errors";
 import { INDUSTRIES, SEED_NOTES, decorateMessages } from "./chatFixtures";
+import { BASELINE_TASKS, baselineOf, metricsOf, seedTimings, type Timing } from "./metricsFixtures";
 import { detectIntent, inferKind, inferScope, ruleFromText, shortenSubject } from "./mockChat";
 
 type Fixtures = {
@@ -33,7 +34,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let approvals: Approval[] = [];
 let notes: FeedbackNote[] = structuredClone(SEED_NOTES);
 let chatSessions = new Map<string, ChatTurn[]>();
-
+let timings: Timing[] = seedTimings();
 /** 챗 답변이 오기까지의 지연(ms). 처리 지연 180ms를 더해 0.6~1.2초로 보이게 한다. 시험에서는 0으로 바꾼다 */
 let chatDelay: () => number = () => 420 + Math.random() * 600;
 export function setMockChatDelay(fn: () => number) { chatDelay = fn; }
@@ -50,7 +51,7 @@ function seedApprovals() {
 
 export function resetMock() {
   db = freshDb(); seq = 1000; seedApprovals();
-  notes = structuredClone(SEED_NOTES); chatSessions = new Map();
+  notes = structuredClone(SEED_NOTES); chatSessions = new Map(); timings = seedTimings();
 }
 
 function kbFromRuns(): KbDoc[] {
@@ -452,14 +453,18 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
   if (method === "POST" && p === "/admin/notify-test") return out({ posted: false, reason: "시연 데이터에서는 Slack으로 보내지 않습니다" });
 
   if (method === "GET" && p === "/admin/metrics") {
-    return out({ rows: [["승인", "승인 대기를 제외한 처리 건수", "4"], ["승인", "그대로 승인 / 수정 승인 / 반려", "2 / 1 / 1"], ["승인", "검토 시간 중앙값", "38초"],
-      ["에이전트", "초안 1건당 처리 시간 중앙값", "17초"], ["에이전트", "근거 없는 사실이 걸러진 비율", "0%"], ["답장 분류", "사람 확인으로 넘긴 비율", "25%"]] });
+    const t = metricsOf(timings);
+    return out({ ...t, rows: [["승인", "승인 대기를 제외한 처리 건수", "4"], ["승인", "그대로 승인 / 수정 승인 / 반려", "2 / 1 / 1"], ["승인", "검토 시간 중앙값", "38초"],
+      ["에이전트", "초안 1건당 처리 시간 중앙값", "17초"], ["에이전트", "근거 없는 사실이 걸러진 비율", "0%"], ["답장 분류", "사람 확인으로 넘긴 비율", "25%"], ...t.rows] });
   }
-  if (method === "GET" && p === "/admin/baseline") {
-    const tasks = { research: "기업 리서치", prioritize: "우선순위 선별", draft: "메일 초안 작성", handoff: "인계 요약", reply_triage: "답장 분류" };
-    return out({ tasks, timings: [], stats: { research: { n: 2, median: 1080, mean: 1140 }, prioritize: { n: 0, median: null, mean: null }, draft: { n: 3, median: 600, mean: 640 }, handoff: { n: 0, median: null, mean: null }, reply_triage: { n: 0, median: null, mean: null } } });
+  if (method === "GET" && p === "/admin/baseline") return out(baselineOf(timings));
+  if (method === "POST" && p === "/admin/baseline") {
+    const task = String(b.task ?? "");
+    const seconds = b.seconds != null ? Number(b.seconds) : Number(b.minutes) * 60;
+    if (!(task in BASELINE_TASKS) || !(seconds > 0 && seconds <= 8 * 3600)) throw new ApiError(400, "task는 정해진 과제 중 하나이고, 시간은 0보다 크고 8시간 이하여야 합니다");
+    timings.push({ task, seconds: Math.round(seconds), label: String(b.label ?? "").trim().slice(0, 100) || null, recorded_by: "시연" });
+    return out({ ok: true });
   }
-  if (method === "POST" && p === "/admin/baseline") return out({ ok: true });
 
   if (method === "POST" && p === "/jobs/research") {
     const id = (b.lead_ids as string[])[0];

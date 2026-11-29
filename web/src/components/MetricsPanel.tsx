@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { api } from "../api/client";
 import { invalidate, useAction, useQuery } from "../api/hooks";
+import { fmtCell } from "../lib/timeSaving";
 import { useToast } from "../toast";
+import { TimeSavingCard } from "./TimeSaving";
 import { Card, ErrorBox, Loading } from "./ui";
 
 function fmt(sec: number | null | undefined): string {
@@ -37,13 +39,15 @@ export function MetricsPanel() {
 
   return (
     <>
+      <TimeSavingCard metrics={m.data} />
+
       <Card title="평가 지표" aside={m.data && <button className="btn sm" onClick={() => download(m.data!.rows)}>CSV로 내려받기</button>}>
         {m.loading && !m.data ? <Loading /> : m.error ? <ErrorBox message={m.error} onRetry={m.reload} /> : (
           <div className="metrics">
             {[...groups.entries()].map(([g, rows]) => (
               <section key={g}>
                 <h4>{g}</h4>
-                <table className="table"><tbody>{rows.map((r, i) => <tr key={i}><td>{r[1]}</td><td className="num">{r[2]}</td></tr>)}</tbody></table>
+                <table className="table"><tbody>{rows.map((r, i) => <tr key={i}><td>{r[1]}</td><td className="num">{fmtCell(r[2])}</td></tr>)}</tbody></table>
               </section>
             ))}
             {groups.size === 0 && <p className="muted">아직 집계할 데이터가 없습니다.</p>}
@@ -53,7 +57,7 @@ export function MetricsPanel() {
       </Card>
 
       <Card title="수작업 기준 시간">
-        <p className="muted">같은 일을 사람이 직접 했을 때 걸린 시간을 적어 두면 에이전트 처리 시간과 비교할 수 있습니다.</p>
+        <p className="muted">같은 일을 사람이 직접 했을 때 걸린 시간을 적어 두면 에이전트 처리 시간과 비교할 수 있습니다. 라벨이 "가상 추정"으로 시작하는 기록은 실측이 아닌 가정한 값으로 집계됩니다.</p>
         {b.data && (
           <table className="table">
             <thead><tr><th>과제</th><th className="num">건수</th><th className="num">중앙값</th><th className="num">평균</th></tr></thead>

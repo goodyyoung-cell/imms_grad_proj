@@ -297,3 +297,16 @@ fieldset { border: 0; padding: 0; margin: 0; } legend { font-size: .85rem; font-
   .note-actions { justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { .chat-panel { animation: none; } }
+
+/* 평가 지표: 시간 절감 요약 */
+.card.saving { border-color: var(--brand); }
+.saving-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 12px; margin: 8px 0 14px; }
+.saving-stat { display: grid; gap: 2px; align-content: start; padding: 12px 14px; background: var(--panel2); border-radius: 8px; }
+.saving-stat.main { background: var(--brand-soft); }
+.saving-label { font-size: .8rem; font-weight: 700; color: var(--muted); }
+.saving-value { font-size: 1.9rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.saving-stat.main .saving-value { font-size: 2.4rem; color: var(--brand); }
+.saving-sub { font-size: .8rem; color: var(--muted); }
+.saving-value.neg, .saving-table .neg { color: var(--red); }
+.saving-table { margin-bottom: 8px; }
+@media (max-width: 720px) { .saving-grid { grid-template-columns: 1fr; } }

@@ -285,3 +285,30 @@ export interface ImportResult {
   columns?: Record<string, string>;
   ignored_columns?: string[];
 }
+
+/** 수작업 대비 시간 절감 필드(saved_*)는 백엔드가 새로 넣은 값이라 옛 응답에는 없을 수 있다 */
+export interface CompareRow {
+  task: string; label: string; manual_n: number;
+  manual_median_s: number | null; agent_median_s: number | null; review_median_s: number | null; ai_assisted_s: number | null;
+  speedup: number | null;
+  saved_s?: number | null; saved_pct?: number | null;
+}
+
+export interface PerLead {
+  manual_s: number; ai_s: number; manual_per_hour: number; ai_per_hour: number | null;
+  saved_s?: number | null; saved_pct?: number | null; hours_saved_per_100_leads?: number | null;
+}
+
+/** virtual: 모두 가상 추정, measured: 모두 실측, mixed: 섞여 있음, null: 기록 없음 */
+export type BaselineSource = "virtual" | "measured" | "mixed";
+export interface BaselineInfo { source: BaselineSource | null; n: number }
+
+export interface Metrics {
+  rows: string[][];
+  compare?: CompareRow[];
+  per_lead?: PerLead | null;
+  baseline?: BaselineInfo;
+}
+
+export interface BaselineStat { n: number; median: number | null; mean: number | null }
+export interface Baseline { tasks: Record<string, string>; timings: unknown[]; stats: Record<string, BaselineStat> }

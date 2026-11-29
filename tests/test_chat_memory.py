@@ -139,9 +139,9 @@ class MemRepo(FakeRepo):
 
 
 def good_submit(**over):
-    args = dict(subject="고객 문의 응대, 20분이면 보여드릴 수 있습니다",
-                subject_company="한빛몰의 새벽배송 문의, 이렇게 줄일 수 있습니다",
-                subject_hook="새벽배송 확장 소식, 문의 응대 준비는 되셨나요",
+    args = dict(subject="성수기 문의 급증, 응대 체계를 도와드립니다",
+                subject_company="한빛몰의 새벽배송 문의 응대를 도와드립니다",
+                subject_hook="새벽배송 확장 소식, 늘어날 문의 응대를 도와드립니다",
                 body="김가상 팀장님, 새벽배송 물류센터를 확장하신다는 소식을 봤습니다. 문의가 늘 시기라 연락드렸습니다. 20분 통화 가능하실까요?",
                 hook={"type": "company", "summary": "새벽배송 물류센터 확장", "fact_ids": ["F2"]},
                 fact_ids_used=["F1", "F2"])
@@ -223,6 +223,19 @@ def test_draft_rules_company_name_hook_required_sensitive_and_length(repo):
     assert "회사명" in errors[0] and "hook을 제출" in errors[1] and "민감" in errors[2]
     assert "45자" in errors[3] and "subject_hook" in errors[4]
     assert out["draft"]["hook"]["type"] == "company"
+
+
+def test_draft_requires_every_subject_to_say_what_we_help_with(repo):
+    llm = ScriptedLLM([
+        LLMResponse("", [good_submit(subject="한빛몰 새벽배송 확장 소식")]),                                  # 도움 표현 없음
+        LLMResponse("", [good_submit(subject_hook="새벽배송 물류센터 확장 소식")]),                           # 소식만 담은 제목
+        LLMResponse("", [good_submit()]),
+    ])
+    log = MemoryRunLog()
+    out = run_draft(LEAD, FACTS, None, llm, log, today=TODAY)
+    errors = [s.output["error"] for s in log.steps if s.kind == "tool" and s.is_error]
+    assert len(errors) == 2 and "일반 제목" in errors[0] and "소식 반영" in errors[1] and "도와드립니다" in errors[0]
+    assert all("도와드" in o["subject"] for o in out["draft"]["subject_options"])
 
 
 def test_draft_industry_hook_cites_brief_article_and_inquiry_has_no_hook_subject(repo):
@@ -389,15 +402,15 @@ def test_chat_rewrite_and_save_feedback_in_one_turn(repo, monkeypatch):
     mid = make_pending(repo, monkeypatch)
     out, _ = run(repo, "이 메일 제목을 더 짧게 다시 써줘. 앞으로 이 고객 메일 제목은 30자 안으로 해줘", [
         LLMResponse("제목만 다시 씁니다", [call("rewrite_message", instruction="제목을 더 짧게", part="subject")]),
-        LLMResponse("", [good_submit(subject="문의 응대 20분 데모", subject_company="한빛몰 문의 응대 20분 데모",
-                                     subject_hook="새벽배송 확장, 문의 응대 데모")]),
+        LLMResponse("", [good_submit(subject="문의 응대를 도와드립니다", subject_company="한빛몰 문의 응대를 도와드립니다",
+                                     subject_hook="새벽배송 확장, 문의 응대를 도와드립니다")]),
         LLMResponse("규칙도 저장합니다", [call("save_feedback", text="제목은 30자 안으로 쓴다", scope="lead", kind="length")]),
         LLMResponse("제목을 짧게 바꾸고, 이 고객의 규칙으로 저장했습니다.", []),
     ], context={"screen": "message", "message_id": mid})
     assert out["reply"].startswith("제목을 짧게")
     assert [a["type"] for a in out["actions"]] == ["message_updated", "feedback_saved"]
     m = repo.messages[mid]
-    assert m["subject"] == "문의 응대 20분 데모" and len(m["revisions"]) == 1
+    assert m["subject"] == "문의 응대를 도와드립니다" and len(m["revisions"]) == 1
     note = next(iter(repo.notes.values()))
     assert note["scope"] == "lead" and note["scope_key"] == "L1" and note["source"] == "chat_web" and note["created_by"] == "이담당"
     assert [t["role"] for t in repo.turns] == ["user", "assistant"]

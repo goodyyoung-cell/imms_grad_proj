@@ -92,12 +92,63 @@ def test_per_lead_needs_all_core_baselines_and_agent_runs():
 def test_empty_data_does_not_crash():
     m = mt.compute(messages=[], approvals=[], replies=[], runs=[], leads=[], timings=[])
     assert m["approval"]["untouched_rate"] is None and m["per_lead"] is None and m["first_draft"]["median_s"] is None
+    assert m["baseline"] == {"source": None, "n": 0}
     assert mt.to_rows(m)  # CSV도 만들어진다
+
+
+def test_saved_is_pure_and_handles_edge_cases():
+    assert mt.saved(600, 150) == (450, 0.75)
+    assert mt.saved(100, 0) == (100, 1.0)
+    assert mt.saved(100, 150) == (-50, -0.5)  # AI 보조가 더 느리면 음수
+    assert mt.saved(None, 100) == (None, None) and mt.saved(100, None) == (None, None)
+    assert mt.saved(0, 100) == (None, None) and mt.saved(-5, 100) == (None, None)  # 0으로 나누지 않는다
+
+
+def test_compare_rows_carry_saved_time():
+    c = {x["task"]: x for x in run()["compare"]}
+    assert c["research"]["saved_s"] == 1200 - 90 and c["research"]["saved_pct"] == 1 - 90 / 1200
+    assert c["draft"]["saved_s"] == 600 - 180 and c["draft"]["saved_pct"] == 1 - 180 / 600
+    assert c["handoff"]["saved_s"] is None and c["handoff"]["saved_pct"] is None  # 수작업 기준 없음
+    assert c["prioritize"]["saved_s"] is None  # 선별은 따로 재지 않으므로 AI 시간이 없다
+
+
+def test_per_lead_saved_time_and_hours_per_100_leads():
+    p = run()["per_lead"]
+    assert p["saved_s"] == 2100 - 270 and p["saved_pct"] == 1 - 270 / 2100
+    assert p["hours_saved_per_100_leads"] == (2100 - 270) * 100 / 3600
+
+
+def test_per_lead_saved_is_negative_when_the_agent_is_slower():
+    slow = [{"task": "research", "seconds": 30}, {"task": "prioritize", "seconds": 10}, {"task": "draft", "seconds": 20}]
+    p = mt.compute(messages=MESSAGES, approvals=APPROVALS, replies=[], runs=RUNS, leads=LEADS, timings=slow)["per_lead"]
+    assert p["saved_s"] == 60 - 270 and p["saved_pct"] < 0 and p["hours_saved_per_100_leads"] < 0
+
+
+def test_baseline_source_is_virtual_measured_or_mixed():
+    virtual = {"task": "research", "seconds": 600, "label": "가상 추정 S1 (리드 규모·난이도 가정)"}
+    measured = {"task": "draft", "seconds": 300, "label": "삼양식품 첫 메일"}
+    unlabeled = {"task": "draft", "seconds": 300, "label": None}
+    assert mt.baseline_info([virtual, dict(virtual)]) == {"source": "virtual", "n": 2}
+    assert mt.baseline_info([measured, unlabeled]) == {"source": "measured", "n": 2}
+    assert mt.baseline_info([virtual, measured]) == {"source": "mixed", "n": 2}
+    assert mt.baseline_info([]) == {"source": None, "n": 0}
+    assert mt.baseline_info([{"task": "unknown", "seconds": 1, "label": "가상 추정"}]) == {"source": None, "n": 0}
+    assert run()["baseline"] == {"source": "measured", "n": 4}
+
+
+def test_rows_include_saved_time_and_baseline_source():
+    virtual = [{**t, "label": "가상 추정 S1"} for t in TIMINGS]
+    m = mt.compute(messages=MESSAGES, approvals=APPROVALS, replies=REPLIES, runs=RUNS, leads=LEADS, timings=virtual)
+    rows = mt.to_rows(m)
+    assert ("수작업 대비", "기업 리서치 절감률", 1 - 90 / 1200) in rows
+    assert ("처리 속도", "리드 1건 절감 시간(초)", 2100 - 270) in rows
+    assert ("처리 속도", "리드 100건당 절감 시간(시간)", (2100 - 270) * 100 / 3600) in rows
+    assert ("수작업 기준", "출처", "가상 추정(실측 아님)") in rows and ("수작업 기준", "기록 수", 4) in rows
 
 
 def test_formatters():
     assert mt.fmt_secs(None) == "-" and mt.fmt_secs(45) == "45초" and mt.fmt_secs(600) == "10.0분" and mt.fmt_secs(7200) == "2.0시간"
-    assert mt.fmt_pct(0.5) == "50%" and mt.fmt_pct(None) == "-"
+    assert mt.fmt_pct(0.5) == "50%" and mt.fmt_pct(None) == "-" and mt.fmt_pct(-0.25) == "-25%"
 
 
 def test_call_stats_and_timing_stats():

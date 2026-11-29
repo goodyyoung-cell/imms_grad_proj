@@ -1,6 +1,6 @@
 import type {
-  Approval, CallOutcomeInput, CallTask, ChatContext, ChatReply, ChatSession, DecisionInput, FeedbackInput, FeedbackNote, FeedbackPatch,
-  ImportResult, Industry, KbDoc, Lead, LeadDetail, LeadList, Message, ReplyRow, Run,
+  Approval, Baseline, CallOutcomeInput, CallTask, ChatContext, ChatReply, ChatSession, DecisionInput, FeedbackInput, FeedbackNote, FeedbackPatch,
+  ImportResult, Industry, KbDoc, Lead, LeadDetail, LeadList, Message, Metrics, ReplyRow, Run,
   RunDetail, SubjectOptionId, Summary, SystemStatus,
 } from "../types";
 import { ApiError } from "./errors";
@@ -109,8 +109,8 @@ export const api = {
   kb: () => request<{ docs: KbDoc[] }>("GET", "/admin/kb").then((r) => r.docs),
   status: () => request<SystemStatus>("GET", "/admin/status"),
   notifyTest: () => request<{ posted: boolean; reason?: string | null }>("POST", "/admin/notify-test", {}),
-  metrics: () => request<{ rows: string[][] }>("GET", "/admin/metrics"),
-  baseline: () => request<{ tasks: Record<string, string>; timings: unknown[]; stats: Record<string, { n: number; median: number | null; mean: number | null }> }>("GET", "/admin/baseline"),
+  metrics: () => request<Metrics>("GET", "/admin/metrics"),
+  baseline: () => request<Baseline>("GET", "/admin/baseline"),
   addBaseline: (b: { task: string; minutes: number; label?: string }) => request<Record<string, unknown>>("POST", "/admin/baseline", b),
 
   // 시연용. LLM 비용이 드니 화면에서 확인을 받고 부른다.
