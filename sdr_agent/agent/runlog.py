@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Protocol
 
+from ..db import strip_nul
+
 
 @dataclass
 class Step:
@@ -64,7 +66,7 @@ class SupabaseRunLog:
         return self.run_id
 
     def step(self, step: Step) -> None:
-        self.client.table("agent_steps").insert({
+        self.client.table("agent_steps").insert(strip_nul({
             "run_id": self.run_id,
             "step_no": step.step_no,
             "kind": step.kind,
@@ -74,7 +76,7 @@ class SupabaseRunLog:
             "text": step.text or None,
             "is_error": step.is_error,
             "duration_ms": step.duration_ms,
-        }).execute()
+        })).execute()
 
     def finish(self, status: str, stop_reason: str, final_text: str = "", error: str | None = None) -> None:
         self.client.table("agent_runs").update({

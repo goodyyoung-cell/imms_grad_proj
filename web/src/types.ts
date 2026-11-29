@@ -19,9 +19,12 @@ export interface LeadBrief {
   phone?: string | null;
 }
 
+/** 리드 유입 경로. 서버가 모르는 값을 보내도 깨지지 않도록 문자열도 받는다. 인바운드는 demo_request, web_inquiry, seminar뿐이다 */
+export type LeadSource = "demo_request" | "web_inquiry" | "seminar" | "business_card" | "target_list" | "other";
+
 export interface Lead extends LeadBrief {
   company_domain?: string | null;
-  source: string;
+  source: LeadSource | (string & {});
   intake_channel?: string;
   inbound_at: string | null;
   updated_at: string;
@@ -33,7 +36,41 @@ export interface Lead extends LeadBrief {
   tags?: string[];
 }
 
-export interface Citation { id: string; type: "fact" | "kb" }
+export interface Citation { id: string; type: "fact" | "kb" | "feedback" | "industry" }
+
+export type SubjectOptionId = "general" | "company" | "hook";
+export type SubjectChoice = SubjectOptionId | "custom";
+export interface SubjectOption { id: SubjectOptionId; label: string; subject: string }
+
+export type HookType = "company" | "industry" | "inquiry" | "role";
+export interface Hook { type: HookType; summary: string; source_url: string | null; source_title: string | null }
+
+export interface Revision { at: string; by: string; instruction: string; subject: string; body: string }
+
+export type FeedbackScope = "lead" | "industry" | "global";
+export type FeedbackKind = "tone" | "length" | "topic" | "avoid" | "cta" | "other";
+export type FeedbackSource = "chat_web" | "chat_slack" | "manual";
+export type FeedbackStatus = "active" | "archived";
+
+export interface FeedbackApplied { id: string; scope: FeedbackScope; scope_key: string | null; scope_label: string; kind: FeedbackKind; text: string }
+
+export interface FeedbackNote {
+  id: string;
+  scope: FeedbackScope;
+  scope_key: string | null;
+  scope_label: string;
+  kind: FeedbackKind;
+  text: string;
+  source: FeedbackSource;
+  created_by: string;
+  status: FeedbackStatus;
+  applied_count: number;
+  created_at: string;
+}
+
+export interface FeedbackInput { text: string; scope: FeedbackScope; scope_key?: string | null; kind?: FeedbackKind }
+export interface FeedbackPatch { text?: string; scope?: FeedbackScope; scope_key?: string | null; kind?: FeedbackKind; status?: FeedbackStatus }
+export interface Industry { key: string; label: string }
 
 export interface Message {
   id: string;
@@ -48,7 +85,24 @@ export interface Message {
   created_at: string;
   sent_at: string | null;
   lead?: LeadBrief | null;
+  // 소식 기반 초안과 피드백 메모리 (구버전 서버에는 없다)
+  subject_options?: SubjectOption[];
+  subject_choice?: SubjectChoice;
+  hook?: Hook | null;
+  /** 소식 반영 제목을 만들지 않은 이유. 서버가 보내지 않아도 후보에 소식 반영이 없으면 화면이 기본 문구로 알린다 */
+  subject_hook_omitted_reason?: string | null;
+  /** 에이전트의 추정. 출처로 확인된 사실이 아니므로 사실과 따로 보여 준다 */
+  hypotheses?: string[];
+  revisions?: Revision[];
+  feedback_applied?: FeedbackApplied[];
 }
+
+export type ChatActionType = "message_updated" | "subject_changed" | "message_sent" | "message_rejected" | "feedback_saved" | "feedback_deleted";
+export interface ChatAction { type: ChatActionType; label: string; message_id?: string; lead_id?: string; feedback_id?: string }
+export interface ChatContext { screen?: string; message_id?: string; lead_id?: string }
+export interface ChatTurn { role: "user" | "assistant"; text: string; actions: ChatAction[]; created_at: string }
+export interface ChatReply { session_id: string; reply: string; actions: ChatAction[] }
+export interface ChatSession { session_id: string; turns: ChatTurn[] }
 
 export interface Fact {
   id: string;
@@ -67,7 +121,7 @@ export interface Score {
   created_at?: string;
 }
 
-export interface TalkingPoint { text: string; fact_ids?: string[] }
+export interface TalkingPoint { text: string; fact_ids?: string[]; kb_ids?: string[] }
 export interface CallScript {
   phone?: string;
   notices: { kind: "reply" | "handoff" | "unsubscribe_suspected"; text: string; at?: string }[];
@@ -140,6 +194,8 @@ export interface SystemStatus {
   slack: { configured: boolean; signing_configured: boolean; channel: string | null; approvers: number; notify_kinds: string[]; web_url: string | null };
   safeguards: { require_consent: boolean; max_sends_per_day: number; sent_today: number; sender_name: string | null; sender_contact: string | null };
   knowledge_docs: number;
+  chat?: { enabled: boolean; slack_events: boolean };
+  memory?: { active_notes: number };
 }
 
 export interface HandoffSummary {
@@ -218,6 +274,7 @@ export interface DecisionInput {
   note?: string;
   reason_code?: string;
   review_seconds?: number;
+  subject_option?: SubjectOptionId;
 }
 
 export interface CallOutcomeInput {
@@ -235,3 +292,30 @@ export interface ImportResult {
   columns?: Record<string, string>;
   ignored_columns?: string[];
 }
+
+/** 수작업 대비 시간 절감 필드(saved_*)는 백엔드가 새로 넣은 값이라 옛 응답에는 없을 수 있다 */
+export interface CompareRow {
+  task: string; label: string; manual_n: number;
+  manual_median_s: number | null; agent_median_s: number | null; review_median_s: number | null; ai_assisted_s: number | null;
+  speedup: number | null;
+  saved_s?: number | null; saved_pct?: number | null;
+}
+
+export interface PerLead {
+  manual_s: number; ai_s: number; manual_per_hour: number; ai_per_hour: number | null;
+  saved_s?: number | null; saved_pct?: number | null; hours_saved_per_100_leads?: number | null;
+}
+
+/** virtual: 모두 가상 추정, measured: 모두 실측, mixed: 섞여 있음, null: 기록 없음 */
+export type BaselineSource = "virtual" | "measured" | "mixed";
+export interface BaselineInfo { source: BaselineSource | null; n: number }
+
+export interface Metrics {
+  rows: string[][];
+  compare?: CompareRow[];
+  per_lead?: PerLead | null;
+  baseline?: BaselineInfo;
+}
+
+export interface BaselineStat { n: number; median: number | null; mean: number | null }
+export interface Baseline { tasks: Record<string, string>; timings: unknown[]; stats: Record<string, BaselineStat> }

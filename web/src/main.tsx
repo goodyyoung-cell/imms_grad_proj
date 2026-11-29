@@ -8,7 +8,6 @@ import { AuthProvider } from "./auth";
 import { ToastProvider } from "./toast";
 import "./styles/base.css";
 import "./styles/a.css";
-import "./styles/b.css";
 
 // ?mock=1 : 서버 없이 시연 데이터로 연다. ?mock=0 : 끈다.
 const params = new URLSearchParams(location.search);

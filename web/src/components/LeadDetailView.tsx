@@ -3,13 +3,14 @@ import { api } from "../api/client";
 import { invalidate, useAction, useQuery } from "../api/hooks";
 import { kstDateTime } from "../lib/format";
 import { nextAction } from "../lib/nextAction";
-import { MESSAGE_STATUS, OUTCOME, REPLY_CLASS, SOURCE } from "../lib/labels";
+import { MESSAGE_STATUS, OUTCOME, REPLY_CLASS, SOURCE, isInboundSource } from "../lib/labels";
 import { useToast } from "../toast";
 import type { Handoff, LeadDetail } from "../types";
 import { ApprovalPanel } from "./ApprovalPanel";
 import { CallPanel } from "./CallPanel";
 import { DemoTools } from "./DemoTools";
 import { FactList, ScoreBreakdown } from "./Evidence";
+import { LeadNotes } from "./MemoryPanel";
 import { RunList } from "./RunTrace";
 import { AiMark, Badge, Card, ConfirmButton, ErrorBox, Loading, Score, StatusBadge } from "./ui";
 
@@ -74,7 +75,7 @@ export function LeadDetailView({ leadId }: { leadId: string }) {
         <div>
           <h2>{l.company_name}</h2>
           <p className="muted">{l.name} · {l.title} · {l.email}{l.phone ? ` · ${l.phone}` : ""}</p>
-          <p className="muted small">{SOURCE[l.source] ?? l.source} · 유입 {kstDateTime(l.inbound_at)}{l.notes ? ` · ${l.notes}` : ""}</p>
+          <p className="muted small">{SOURCE[l.source] ?? l.source}{l.inbound_at ? ` · ${isInboundSource(l.source) ? "유입" : "등록"} ${kstDateTime(l.inbound_at)}` : ""}{l.notes ? ` · ${l.notes}` : ""}</p>
         </div>
         <div className="lead-head-side"><StatusBadge status={l.status} /><Score value={d.score?.score} tags={d.score?.tags} /></div>
       </header>
@@ -102,10 +103,13 @@ export function LeadDetailView({ leadId }: { leadId: string }) {
       </nav>
 
       {tab === "overview" && (
-        <div className="two-col">
-          <Card title="조사한 사실 (출처 포함)"><FactList facts={d.facts} /></Card>
-          <Card title="선별 근거"><ScoreBreakdown score={d.score} /></Card>
-        </div>
+        <>
+          <div className="two-col">
+            <Card title="조사한 사실 (출처 포함)"><FactList facts={d.facts} /></Card>
+            <Card title="선별 근거"><ScoreBreakdown score={d.score} /></Card>
+          </div>
+          <LeadNotes leadId={l.id} company={l.company_name} />
+        </>
       )}
       {tab === "timeline" && (
         <ol className="timeline">

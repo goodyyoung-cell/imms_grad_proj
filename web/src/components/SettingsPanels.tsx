@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { useAction, useQuery } from "../api/hooks";
+import { MEMORY_PATH } from "../lib/chatContext";
 import { useToast } from "../toast";
 import { Badge, Card, Empty, ErrorBox, Loading } from "./ui";
 
@@ -28,7 +30,7 @@ export function KbPanel() {
 const RULES = [
   "내부 작업(조사, 점수, 초안)은 에이전트가 자율로 하고, 고객에게 나가는 행동은 모두 사람이 승인합니다.",
   "점수는 규칙으로 계산합니다. AI는 점수를 바꾸지 않고 근거만 설명합니다.",
-  "출처가 없는 사실은 메일에 쓰지 않고 버립니다.",
+  "출처가 없는 사실은 메일에 쓰지 않고 버립니다. 출처로 확인되지 않은 에이전트의 추정은 사실이 아니라 가설로 따로 표시합니다.",
   "수신 거부 의사가 확인되면 남은 메일과 전화를 모두 취소합니다.",
   "판단이 애매하면 에이전트가 결정하지 않고 사람에게 넘깁니다.",
   "모든 에이전트 실행은 단계별로 기록되며 화면에서 다시 볼 수 있습니다.",
@@ -80,6 +82,22 @@ export function StatusPanel() {
             </dl>
             {!s.slack.configured && <p className="muted small">토큰과 채널을 Cloud Run에 등록하면 연결 시험을 할 수 있습니다. 방법은 docs/admin-slack.md에 있습니다.</p>}
           </Card>
+          {(s.chat || s.memory) && (
+            <Card title="AI 에이전트와 메모리" aside={<Link to={MEMORY_PATH} className="small">메모리 보기</Link>}>
+              <dl className="kv">
+                {s.chat && (
+                  <>
+                    <dt>AI 에이전트 대화</dt>
+                    <dd><Badge tone={s.chat.enabled ? "green" : "amber"}>{s.chat.enabled ? "사용 가능" : "사용 불가 (LLM 키 필요)"}</Badge></dd>
+                    <dt>Slack 대화</dt>
+                    <dd><Badge tone={s.chat.slack_events ? "green" : "gray"}>{s.chat.slack_events ? "이벤트 연결됨" : "연결 안 됨"}</Badge></dd>
+                  </>
+                )}
+                {s.memory && <><dt>사용 중인 메모</dt><dd>{s.memory.active_notes}건</dd></>}
+              </dl>
+              <p className="muted small">메모는 다음 메일, 답장, 통화 스크립트를 만들 때 자동으로 반영됩니다.</p>
+            </Card>
+          )}
         </div>
       )}
 

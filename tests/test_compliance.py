@@ -12,7 +12,7 @@ from tests.test_email_loop import LEAD, FakeRepo, good_draft_llm
 
 
 def settings(**kw):
-    base = dict(job_token="tok", admin_token_secret=None, public_base_url="https://sdr.example.run.app", sender_name="노바웍스",
+    base = dict(job_token="tok", admin_token_secret=None, public_base_url="https://sdr.example.run.app", sender_name="주식회사 워크핏(가상)",
                 sender_contact="02-000-0000", slack_channel=None, slack_bot_token=None, require_consent_to_send=False,
                 max_sends_per_day=50)
     return replace(load_settings(), **{**base, **kw})
@@ -29,7 +29,7 @@ def test_footer_has_english_optout_unsubscribe_link_and_sender():
     footer = compliance.render_footer(s, "L1")
     assert FOOTER in footer and 'reply "unsubscribe"' in footer
     assert f"/unsubscribe/L1/{compliance.unsubscribe_token(s, 'L1')}" in footer
-    assert "발신: 노바웍스 | 연락처: 02-000-0000" in footer
+    assert "발신: 주식회사 워크핏(가상) | 연락처: 02-000-0000" in footer
 
 
 def test_footer_without_public_url_has_no_link():
@@ -40,8 +40,16 @@ def test_apply_footer_is_idempotent_and_survives_edits():
     s = settings()
     once = compliance.apply_footer("본문입니다.", s, "L1")
     assert compliance.apply_footer(once, s, "L1") == once
-    assert once.count("이 메일은 AI의 도움을") == 1
+    assert once.count("\n---\n") == 1 and "AI의 도움" not in once
     assert compliance.apply_footer("본문만 있습니다", s, "L1").endswith("연락처: 02-000-0000")
+
+
+def test_apply_footer_replaces_the_old_footer_that_had_an_ai_notice():
+    s = settings()
+    old = "본문입니다.\n\n---\n이 메일은 AI의 도움을 받아 작성되었고, 담당자가 검토한 뒤 발송했습니다.\n더 이상 연락을 원하지 않으시면 이 메일에 \"수신 거부\"라고 답장해 주세요."
+    out = compliance.apply_footer(old, s, "L1")
+    assert out == compliance.apply_footer("본문입니다.", s, "L1") and "AI의 도움" not in out
+    assert compliance.footer_cut(old) == len("본문입니다.")
 
 
 def test_unsubscribe_token_is_per_lead_and_secret():
@@ -158,14 +166,14 @@ def test_reply_answer_draft_gets_footer(monkeypatch):
     monkeypatch.setattr(jobs, "get_llm", lambda *a, **kw: None)
     out = jobs.handle_reply("가격이 궁금합니다", lead_id="L1", repo=repo, settings=settings())
     m = repo.messages[out["message_id"]]
-    assert not m["subject"].startswith("(광고)") and "/unsubscribe/L1/" in m["body"] and "발신: 노바웍스" in m["body"]
+    assert not m["subject"].startswith("(광고)") and "/unsubscribe/L1/" in m["body"] and "발신: 주식회사 워크핏(가상)" in m["body"]
 
 
 def test_edited_approval_gets_footer_with_sender_line():
     repo = FakeRepo([{**LEAD, "status": "awaiting_approval"}])
     m = repo.insert_message("L1", None, "initial", {"subject": "(광고) 안내", "body": "본문"})
     jobs.decide_message(m["id"], "edited", "담당자", edited_body="고친 본문", repo=repo, settings=settings())
-    assert "발신: 노바웍스 | 연락처: 02-000-0000" in repo.messages[m["id"]]["body"]
+    assert "발신: 주식회사 워크핏(가상) | 연락처: 02-000-0000" in repo.messages[m["id"]]["body"]
 
 
 def test_consent_endpoint_requires_login_name_and_note(monkeypatch):

@@ -31,13 +31,13 @@
 | 3 | 승인 대기 메일 | `GET /admin/messages`, `POST /admin/messages/{id}/decision` | 제목·본문·인용 근거(`citations`), [승인] [수정 후 승인] [반려] |
 | 4 | 오늘 걸 전화 | `GET /admin/calls`, `POST /admin/calls/{id}/outcome` | `script_text`(그대로 출력하면 됨), 결과 입력 폼(수신 여부·희망 미팅·Compelling Reason) |
 | 5 | 리드 목록·상세 | `GET /admin/leads`, `GET /admin/leads/{id}` | 점수·근거 태그, 리서치 사실과 출처 링크, 메일·답장·통화·인계 이력 |
-| 6 | 실행 로그 | `GET /admin/runs`, `GET /admin/runs/{id}` | 단계별로 LLM이 쓴 이유(`text`)와 고른 도구(`tool_name`) — **"에이전트가 스스로 골랐다"를 보여 주는 핵심 화면** |
+| 6 | 실행 로그 | `GET /admin/runs`, `GET /admin/runs/{id}` | 단계별로 LLM이 쓴 이유(`text`)와 고른 도구(`tool_name`). **"에이전트가 스스로 골랐다"를 보여 주는 핵심 화면** |
 | 7 | 시연 도구 (선택) | `POST /webhooks/reply`, `POST /jobs/research`, `POST /jobs/draft`, `POST /admin/leads/import` | 모의 답장 넣기, 리서치·초안 실행 버튼, 시트 업로드 |
 
 ## 연결
 
 - **API 주소**: `https://sdr-agent-840381264541.asia-northeast3.run.app` (로컬 백엔드: `http://localhost:8000`)
-- **API 문서(자동 생성)**: 위 주소 뒤에 `/docs` — 모든 요청·응답 형식을 브라우저에서 바로 시험할 수 있다
+- **API 문서(자동 생성)**: 위 주소 뒤에 `/docs`. 모든 요청·응답 형식을 브라우저에서 바로 시험할 수 있다
 - **CORS**: `http://localhost:3000, 3001, 4173, 5173, 8080`(127.0.0.1 포함)은 이미 허용. 화면을 다른 주소(예: Vercel, Firebase Hosting)에 올리면 그 주소를 서버 설정 `ALLOWED_ORIGINS`에 추가해야 한다 (`.env`에 쉼표로 넣고 `bash scripts/sync_secrets.sh`).
 
 ### 로그인
@@ -65,10 +65,10 @@ POST /auth/login
 |------|----------|
 | `GET /admin/me` | `{"name", "kind": "admin"}` |
 | `GET /admin/summary` | `{"lead_status_counts": {"new": 97, ...}, "pending_approvals", "calls_due", "calls_pending", "recent_runs": [run + lead]}` |
-| `GET /admin/leads?status=&q=&limit=50&offset=0` | `{"total", "leads": [{id, name, company_name, title, source, intake_channel, status, inbound_at, updated_at, score, tags}]}` — `q`는 회사명 검색 |
+| `GET /admin/leads?status=&q=&limit=50&offset=0` | `{"total", "leads": [{id, name, company_name, title, source, intake_channel, status, inbound_at, updated_at, score, tags}]}`. `q`는 회사명 검색 |
 | `GET /admin/leads/{id}` | `{"lead", "merged_leads", "facts", "score", "messages", "replies", "calls"(+script_text), "handoffs", "runs"}` |
 | `GET /admin/messages?status=pending_approval` | `{"messages": [{id, lead_id, kind, subject, body, citations, status, created_at, sent_at, lead}]}` |
-| `GET /admin/calls?due_only=true` | `{"calls": [{id, lead_id, due_at, status, script, script_text, lead}]}` — `due_only=false`면 예정된 것까지 |
+| `GET /admin/calls?due_only=true` | `{"calls": [{id, lead_id, due_at, status, script, script_text, lead}]}`. `due_only=false`면 예정된 것까지 |
 | `GET /admin/runs?lead_id=&workflow=&limit=50` | `{"runs": [{id, workflow, trigger, model, status, stop_reason, started_at, finished_at, lead}]}` |
 | `GET /admin/runs/{id}` | `{..run, "steps": [{step_no, kind: "llm"\|"tool", text, tool_name, input, output, is_error, duration_ms}]}` |
 
@@ -81,7 +81,7 @@ POST /auth/login
 | `POST /admin/leads/{id}/unsubscribe` | `{"note"?}` | 담당자가 수신 거부 확정. 남은 메일·전화 자동 취소 |
 | `POST /admin/leads/import` | multipart: `file`(CSV·xlsx) 또는 `google_sheet`, `dry_run`(기본 true) | 미리보기 → 확인 후 `dry_run=false`로 다시 |
 
-### 시연용 동작 (LLM 비용이 든다 — 버튼에는 "실행" 확인을 둔다)
+### 시연용 동작 (LLM 비용이 드니 버튼에는 "실행" 확인을 둔다)
 
 | 요청 | 본문 | 설명 |
 |------|------|------|
@@ -108,11 +108,11 @@ POST /auth/login
 
 **실행 종류** (`workflow`): `research` 리서치 · `draft` 메일 초안 · `reply_triage` 답장 분류 · `call_script` 콜 스크립트 · `handoff` 인계 요약
 
-**유입 경로** (`source`): `demo_request` 데모 요청 · `web_inquiry` 웹 문의 · `seminar` 세미나 · `business_card` 명함 · `other` 기타
+**유입 경로** (`source`): `demo_request` 데모 요청 · `web_inquiry` 웹 문의 · `seminar` 세미나 · `business_card` 명함 · `target_list` 조사 대상 목록 · `other` 기타. 인바운드는 `demo_request`, `web_inquiry`, `seminar`이고 `business_card`, `target_list`, `other`는 아웃바운드다. 화면은 `target_list`를 "조사 대상 목록"으로 표시한다.
 
 **메일 상태**: `pending_approval` 승인 대기 · `approved` 승인됨 · `sent` 발송됨(샌드박스) · `rejected` 반려 · `cancelled` 취소(수신 거부)
 
-**콜 과제 알림** (`script.notices[].kind`): `reply` 고객이 답장함 · `handoff` 인계됨 · `unsubscribe_suspected` 수신 거부 의심 — 통화 보류. 알림이 있으면 스크립트 위에 눈에 띄게 보여 준다.
+**콜 과제 알림** (`script.notices[].kind`): `reply` 고객이 답장함 · `handoff` 인계됨 · `unsubscribe_suspected` 수신 거부 의심, 통화 보류. 알림이 있으면 스크립트 위에 눈에 띄게 보여 준다.
 
 ## 지금 DB에 있는 시연용 데이터
 
@@ -147,17 +147,17 @@ Slack 알림의 딥링크는 `ADMIN_WEB_URL` 기준으로 아래 주소를 연�
 | 메서드·주소 | 설명 |
 |-------------|------|
 | `POST /admin/messages/{id}/decision` | 기존 본문에 선택 항목 추가: `reason_code`(`factual_error`, `tone`, `wrong_target`, `forbidden_phrase`, `other`. 반려 때 보낸다), `review_seconds`(화면에서 검토한 초) |
-| `GET /admin/metrics` | 평가 지표(`approval`, `replies`, `runs`, `calls`, `first_draft`, `compare`, `per_lead`, `leads`)와 CSV용 `rows`(`[구분, 지표, 값]` 목록) |
+| `GET /admin/metrics` | 평가 지표(`approval`, `replies`, `runs`, `calls`, `first_draft`, `compare`, `per_lead`, `baseline`, `leads`)와 CSV용 `rows`(`[구분, 지표, 값]` 목록). `compare[]`는 과제별 `manual_median_s`, `agent_median_s`, `review_median_s`, `ai_assisted_s`, `speedup`에 더해 `saved_s`(수작업 - AI 보조, 초)와 `saved_pct`(1 - AI 보조/수작업, 비교할 값이 없으면 null, AI 보조가 더 느리면 음수)를 담는다. `per_lead`(핵심 과제 기준이 모두 있을 때만 객체, 아니면 null)는 `manual_s`, `ai_s`, `manual_per_hour`, `ai_per_hour`에 더해 `saved_s`, `saved_pct`, `hours_saved_per_100_leads`(리드 100건당 줄어드는 시간)를 담는다. `baseline`은 `{source, n}`이며 `source`는 `virtual`(모두 가상 추정), `measured`(모두 실측), `mixed`, 기록이 없으면 `null`, `n`은 수작업 기록 수다. 라벨이 "가상 추정"으로 시작하는 기록은 실측이 아니므로 `source`가 `virtual`이나 `mixed`이면 화면에 가상 추정임을 알려 주세요 |
 | `GET /admin/baseline` | 수작업 기준 시간 목록(`timings`), 과제 이름(`tasks`), 과제별 통계(`stats`: n, median, mean) |
 | `POST /admin/baseline` | `{task, minutes 또는 seconds, label?}`. `task`는 `research`, `prioritize`, `draft`, `handoff`, `reply_triage`. 기록자는 로그인 이름. 0초 초과 8시간 이하 |
 | `POST /admin/leads/{id}/consent` | `{note}` 수신 동의를 직접 확인한 근거. 로그인 이름이 함께 남는다 |
 | `GET /admin/replies?classification=&handled_by=&limit=100` | `{replies:[{id, lead_id, message_id, body, received_at, classification, confidence, handled_by, run_id, lead}]}` 최근 순. 한도 200. `classification`은 `interested`, `question`, `not_now`, `not_decision_maker`, `out_of_office`, `unsubscribe`, `unclear`, `handled_by`는 `agent`, `human`. 잘못된 값은 400 |
 | `GET /admin/approvals?limit=200` | `{approvals:[{id, message_id, decision, decided_by, decided_at, note, reason_code, original_body, review_seconds, channel, message, lead}]}` 최근 순. 한도 500. `message`는 `{id, lead_id, kind, subject, body, status}`, 메일이 없으면 `message`와 `lead`는 null |
 | `GET /admin/kb` | `{docs:[{id, title, sections:[{id, heading, text}]}]}` 에이전트가 인용할 수 있는 승인된 자료. 파일 이름 순. 메일 근거의 `02_pricing#플랜` 같은 id가 `sections[].id`와 같다. 읽기 전용 |
-| `GET /admin/status` | 연결·안전장치 상태. `mode`(`send`는 항상 `sandbox`, `llm_default`, `providers.claude·gemini` 키 유무), `slack`(`configured`, `signing_configured`, `channel`, `approvers` 수, `notify_kinds`, `web_url`), `safeguards`(`require_consent`, `max_sends_per_day`, `sent_today` 한국 시간 오늘 발송 수, `sender_name`, `sender_contact`), `knowledge_docs` 수. 비밀값은 싣지 않는다 |
+| `GET /admin/status` | 연결·안전장치 상태. `mode`(`send`는 항상 `sandbox`, `llm_default`, `providers.claude·gemini·openai` 키 유무), `slack`(`configured`, `signing_configured`, `channel`, `approvers` 수, `notify_kinds`, `web_url`), `safeguards`(`require_consent`, `max_sends_per_day`, `sent_today` 한국 시간 오늘 발송 수, `sender_name`, `sender_contact`), `knowledge_docs` 수. 비밀값은 싣지 않는다 |
 | `POST /admin/notify-test` | 본문은 선택 `{text}`. Slack에 연결 시험 메시지를 보내고 `{posted, reason}`을 돌려준다. 보내지 못하면 `reason`에 한국어 사유. 사용자당 1분에 5회, 넘으면 429. 로그인 이름이 필요하다 (JOB_TOKEN만으로는 400) |
 | `POST /jobs/notify-due-calls`, `POST /jobs/remind` | 예약 실행용 (JOB_TOKEN). 화면에서 부를 필요는 없다 |
 
 - 메일의 수신 거부 링크(`/unsubscribe/...`)와 Slack 버튼(`/webhooks/slack/interactions`)은 백엔드가 직접 처리하므로 프론트엔드가 다룰 것이 없다.
-- 본문 끝에 AI 고지와 수신 거부 안내가 붙는다. 수정 화면에서 지워도 승인할 때 다시 붙는다고 안내해 주세요. 제목의 `(광고)`는 서버 설정 `AD_PREFIX=true`일 때만 붙는다 (기본 끔).
+- 본문 끝에 수신 거부 안내가 붙는다. 수정 화면에서 지워도 승인할 때 다시 붙는다고 안내해 주세요. 제목의 `(광고)`는 서버 설정 `AD_PREFIX=true`일 때만 붙는다 (기본 끔).
 - 승인했지만 하루 발송 한도(`MAX_SENDS_PER_DAY`)로 발송되지 못하면 결정 API가 400을 돌려주고 메일은 승인 상태로 남는다. 같은 메일을 다시 보내는 화면은 아직 없다.

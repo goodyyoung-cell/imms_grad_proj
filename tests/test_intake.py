@@ -45,6 +45,26 @@ def test_domain_from_company_email_but_not_personal_mail():
     assert clean_lead({"company_name": "가", "email": "a@gmail.com"})["company_domain"] is None
 
 
+@pytest.mark.parametrize("raw,expected", [
+    ("조사 대상", "target_list"), ("조사 대상 목록", "target_list"), ("타깃 목록", "target_list"), ("Target", "target_list"),
+    ("target_list", "target_list"), ("TARGET LIST", "target_list"), ("아웃바운드", "target_list"),
+    ("데모 요청", "demo_request"), ("웨비나", "seminar"), ("모르는 값", "other"), (None, "other"),
+])
+def test_norm_source_aliases_include_target_list(raw, expected):
+    assert intake.norm_source(raw) == expected
+    assert "target_list" in intake.SOURCES and intake.is_inbound(expected) == (expected in ("demo_request", "web_inquiry", "seminar"))
+
+
+def test_target_list_rows_enter_as_outbound_without_email_and_merge_by_company():
+    repo = IntakeRepo()
+    rows = [{"company_name": "한빛머티리얼즈", "company_domain": "hanbit-materials.example", "title": "인사팀장", "source": "조사 대상 목록", "_row": 2},
+            {"company_name": "한빛머티리얼즈(주)", "title": "HRBP", "source": "target_list", "_row": 3}]
+    r = ingest(rows, repo, channel="sheet_upload").as_dict()
+    assert (r["created"], r["merged"], r["errors"]) == (1, 1, 0)
+    [rep] = [l for l in repo.leads.values() if not l.get("merged_into")]
+    assert rep["source"] == "target_list" and rep["email"] is None and not intake.is_inbound(rep["source"])
+
+
 @pytest.mark.parametrize("raw,msg", [({"email": "a@b.example"}, "회사명"), ({"company_name": "가", "email": "no-at"}, "이메일"),
                                      ({"company_name": "가", "inbound_at": "어제"}, "날짜")])
 def test_clean_lead_errors(raw, msg):
@@ -165,15 +185,22 @@ def client(monkeypatch):
 
 
 FORM = {"name": "김가상", "email": "kim@hanbit.example", "company_name": "한빛몰", "source": "demo_request",
-        "notes": "상담원 8명", "consent": "yes"}
+        "notes": "평가 시즌마다 현황을 시트로 취합합니다", "consent": "yes"}
 
 
 def test_form_page_and_successful_submit_records_consent(client):
-    assert "개인정보" in client.get("/form").text
+    page = client.get("/form").text
+    assert "개인정보" in page and "워크핏HR 도입 상담 신청" in page and "노바" not in page
     r = client.post("/form/submit", data=FORM)
     assert r.status_code == 200 and "감사합니다" in r.text
     [lead] = client.repo.leads.values()
     assert lead["intake_channel"] == "web_form" and lead["consent_at"] and lead["company_domain"] == "hanbit.example"
+
+
+def test_form_is_inbound_only_even_if_target_list_is_posted(client):
+    client.post("/form/submit", data={**FORM, "source": "target_list"})
+    [lead] = client.repo.leads.values()
+    assert lead["source"] == "web_inquiry" and intake.is_inbound(lead["source"])
 
 
 def test_form_requires_consent_and_drops_bots(client):
