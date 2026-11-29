@@ -103,7 +103,7 @@ function detailOf(id: string): LeadDetail {
 const allMessages = () => Object.values(db.details).flatMap((d) => d.messages);
 const allCalls = () => Object.values(db.details).flatMap((d) => d.calls);
 
-const MAIL_FOOT = "\n\n---\n이 메일은 AI의 도움을 받아 작성되었고, 워크핏 담당자가 검토한 뒤 발송했습니다.\n더 이상 연락을 원하지 않으시면 이 메일에 \"수신 거부\"라고 답장해 주세요. 즉시 발송을 중단합니다.";
+const MAIL_FOOT = "\n\n---\n더 이상 연락을 원하지 않으시면 이 메일에 \"수신 거부\"라고 답장해 주세요. 즉시 발송을 중단합니다.";
 const THANKS: Record<string, string> = {
   demo_request: "워크핏 데모를 요청해 주셔서 감사합니다.", web_inquiry: "웹으로 문의해 주셔서 감사합니다.", seminar: "세미나에 참석해 주셔서 감사합니다.",
 };
@@ -115,10 +115,10 @@ function mockDraft(lead: LeadDetail["lead"], facts: LeadDetail["facts"]): Pick<M
   const opening = isInboundSource(lead.source)
     ? (THANKS[lead.source] ?? "문의해 주셔서 감사합니다.")
     : news ? `${lead.company_name}의 관련 소식(${news})을 확인해 연락드렸습니다.` : `${lead.title} 업무와 관련된 인사 운영 과제를 도와드릴 수 있을지 여쭙고 싶어 연락드렸습니다.`;
-  const body = [`안녕하세요, ${lead.company_name} ${lead.name} ${lead.title}님. 워크핏 영업 AI 에이전트입니다.`, opening,
+  const body = [`안녕하세요, ${lead.company_name} ${lead.name} ${lead.title}님. 영업 담당 한민수입니다.`, opening,
     "워크핏은 흩어진 인사정보와 근태·평가 데이터를 연결해 인사팀의 반복 업무를 줄이도록 돕는 통합 HR SaaS입니다. 기존에 쓰시는 인사 시스템은 그대로 두고 필요한 기능부터 검토하는 방식도 가능합니다.",
     "현재 인사정보, 근태, 평가는 어떤 시스템으로 운영하고 계신가요? 괜찮으시다면 20분 정도 현재 운영 방식을 듣고 적용 가능한 범위를 안내드리고 싶습니다.",
-  ].join("\n") + "\n\n워크핏 영업 AI 에이전트 드림" + MAIL_FOOT;
+  ].join("\n") + "\n\n한민수 드림" + MAIL_FOOT;
   const general = "인사 운영의 반복 업무를 줄이도록 도와드립니다";
   const options: SubjectOption[] = [{ id: "general", label: "일반 제목", subject: general }, { id: "company", label: "회사명 포함", subject: `${lead.company_name} ${general}` }];
   if (hr) options.push({ id: "hook", label: "소식 반영", subject: "최근 소식에 맞춰 인사 운영을 도와드립니다" });
@@ -147,8 +147,8 @@ function makeCall(msg: Message): CallTask {
   const script = structuredClone(template?.script ?? ({} as CallTask["script"]));
   script.notices = [];
   script.phone = lead.phone ?? undefined;
-  script.opening = `안녕하세요, ${lead.name} ${lead.title}님. 워크핏 담당자 ○○○입니다. 어제 워크핏 영업 AI 에이전트가 '${msg.subject}' 제목으로 메일을 드렸는데, 잘 받으셨는지 확인차 연락드렸습니다.`;
-  script.voicemail = `안녕하세요, ${lead.name} ${lead.title}님. 워크핏 담당자입니다. 보내 드린 메일 관련해서 연락드렸습니다. 편하실 때 메일을 확인해 주시면 감사하겠습니다.`;
+  script.opening = `안녕하세요, ${lead.name} ${lead.title}님. 워크핏 영업 담당 한민수입니다. 어제 '${msg.subject}' 제목으로 메일을 드렸는데, 잘 받으셨는지 확인차 연락드렸습니다.`;
+  script.voicemail = `안녕하세요, ${lead.name} ${lead.title}님. 워크핏 영업 담당 한민수입니다. 보내 드린 메일 관련해서 연락드렸습니다. 편하실 때 메일을 확인해 주시면 감사하겠습니다.`;
   script.email_summary = `어제 '${msg.subject}' 제목으로 메일을 보냈습니다. 메일 본문은 승인 이력에서 확인할 수 있습니다.`;
   script.talking_points = [{ text: "어제 보내 드린 메일, 혹시 보셨을까요?" }, ...(script.talking_points ?? []).filter((t) => t.kb_ids?.length)];
   if (script.compelling_questions?.[0]) script.compelling_questions[0] = { ...script.compelling_questions[0], question: "보내 드린 메일에서 가장 관심이 가신 부분이 있을까요? 어떤 계기로 인사 업무를 살펴보고 계신지도 여쭤봐도 될까요?" };
@@ -476,7 +476,7 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
     const s: SystemStatus = {
       mode: { send: "sandbox", llm_default: "claude", providers: { claude: true, gemini: false } },
       slack: { configured: false, signing_configured: false, channel: null, approvers: 0, notify_kinds: ["approval", "needs_human", "unsubscribe", "handoff", "followup", "call_due", "reminder"], web_url: null },
-      safeguards: { require_consent: false, max_sends_per_day: 50, sent_today: allMessages().filter((m) => m.status === "sent").length, sender_name: "워크핏 영업 AI 에이전트", sender_contact: "sales@workfit.example" },
+      safeguards: { require_consent: false, max_sends_per_day: 50, sent_today: allMessages().filter((m) => m.status === "sent").length, sender_name: "주식회사 워크핏(가상)", sender_contact: "sales@workfit.example" },
       knowledge_docs: kbFromRuns().length,
       chat: { enabled: true, slack_events: false },
       memory: { active_notes: notes.filter((n) => n.status === "active").length },

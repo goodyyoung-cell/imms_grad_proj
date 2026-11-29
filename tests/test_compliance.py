@@ -40,8 +40,16 @@ def test_apply_footer_is_idempotent_and_survives_edits():
     s = settings()
     once = compliance.apply_footer("본문입니다.", s, "L1")
     assert compliance.apply_footer(once, s, "L1") == once
-    assert once.count("이 메일은 AI의 도움을") == 1
+    assert once.count("\n---\n") == 1 and "AI의 도움" not in once
     assert compliance.apply_footer("본문만 있습니다", s, "L1").endswith("연락처: 02-000-0000")
+
+
+def test_apply_footer_replaces_the_old_footer_that_had_an_ai_notice():
+    s = settings()
+    old = "본문입니다.\n\n---\n이 메일은 AI의 도움을 받아 작성되었고, 담당자가 검토한 뒤 발송했습니다.\n더 이상 연락을 원하지 않으시면 이 메일에 \"수신 거부\"라고 답장해 주세요."
+    out = compliance.apply_footer(old, s, "L1")
+    assert out == compliance.apply_footer("본문입니다.", s, "L1") and "AI의 도움" not in out
+    assert compliance.footer_cut(old) == len("본문입니다.")
 
 
 def test_unsubscribe_token_is_per_lead_and_secret():

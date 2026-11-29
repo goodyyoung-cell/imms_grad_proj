@@ -20,6 +20,7 @@ export const isSessionGone = (e: unknown): boolean =>
 /** 화면 이름. 대화 패널이 "지금 어느 화면을 기준으로 말하는지" 알려 줄 때 쓴다 */
 export const SCREEN_LABEL: Record<string, string> = {
   inbox: "업무함",
+  control: "관제",
   message: "메일 검토",
   lead: "고객 상세",
   leads: "리드 목록",

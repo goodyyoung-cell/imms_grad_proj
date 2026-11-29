@@ -330,7 +330,7 @@ def decide_message(
     if chosen:
         fields.update(subject=chosen["subject"], subject_choice=chosen["id"])
     if decision == "edited":
-        # 사람이 고쳐도 AI 사용 고지, 수신 거부 안내, 전송자 정보는 빠질 수 없다
+        # 사람이 고쳐도 수신 거부 안내와 전송자 정보는 빠질 수 없다
         fields["body"] = apply_footer(edited_body, s, msg["lead_id"])
     repo.update_message(message_id, fields)
     out = send_message(message_id, repo=repo, sender=sender, settings=s)
@@ -403,7 +403,7 @@ def choose_subject(message_id: str, option_id: str, by: str, *, settings: Settin
 def edit_message_text(message_id: str, by: str, *, subject: str | None = None, body: str | None = None,
                       instruction: str | None = None, settings: Settings | None = None, repo: Any = None,
                       client: Any = None) -> dict[str, Any]:
-    """사람이 불러 준 문구로 제목이나 본문을 직접 바꾼다. 본문을 바꿔도 AI 고지·수신 거부 안내·전송자 정보는 다시 붙는다."""
+    """사람이 불러 준 문구로 제목이나 본문을 직접 바꾼다. 본문을 바꿔도 수신 거부 안내·전송자 정보는 다시 붙는다."""
     s = settings or load_settings()
     repo, _ = _wire(s, repo, None)
     msg = _pending_message(repo, message_id)

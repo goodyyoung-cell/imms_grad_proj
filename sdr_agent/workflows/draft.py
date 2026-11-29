@@ -6,7 +6,7 @@
 근거 규칙
 - 회사에 관한 문장은 이번 리서치에서 저장된 사실(fact id)만 근거로 쓴다.
 - 제품·가격·정책 문장은 search_kb로 받은 자료 id만 근거로 쓴다. 가격을 말하면 가격 자료가 있어야 한다.
-- AI 사용 고지, 서명, 미팅 예약 링크, 수신 거부 안내는 LLM이 아니라 코드가 붙인다 (빠뜨릴 수 없게).
+- 서명, 미팅 예약 링크, 수신 거부 안내는 LLM이 아니라 코드가 붙인다 (빠뜨릴 수 없게).
 - 에이전트의 추론은 사실이 아니라 가설(hypotheses)로 따로 제출한다. 사실 테이블에는 넣지 않는다.
 
 인바운드와 아웃바운드
@@ -22,6 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from ..agent import RunLog, Tool, ToolRegistry, run_agent
+from ..config import SALES_REP_NAME
 from ..feedback import FEEDBACK_RULE, check_ids, goal_block
 from ..hr_signals import NEWS_FIELDS, SCOPE_TEXT, is_hr_news_fact, is_hr_related, role_kind
 from ..industry import is_sensitive
@@ -31,8 +32,11 @@ from ..toolkit.knowledge import GroundingError, KnowledgeContext
 
 KST = timezone(timedelta(hours=9))
 
-SYSTEM = """당신은 주식회사 워크핏(가상)의 영업 AI 에이전트를 돕는 메일 작성 에이전트입니다.
-리드에게 보낼 첫 메일 초안을 씁니다. 초안은 사람이 검토한 뒤에만 발송됩니다. 영업 상대는 상장 대기업의 인사 관련 조직입니다.
+INTRO = f"영업 담당 {SALES_REP_NAME}입니다"
+SIGNATURE = f"{SALES_REP_NAME} 드림"
+
+SYSTEM = """당신은 주식회사 워크핏(가상)의 영업 담당 한민수를 돕는 메일 작성 에이전트입니다.
+리드에게 보낼 첫 메일 초안을 씁니다. 메일은 영업 담당 한민수의 이름으로 나가고, 한민수가 검토한 뒤에만 직접 발송합니다. 영업 상대는 상장 대기업의 인사 관련 조직입니다.
 
 우리가 파는 것: 워크핏은 흩어진 인사정보·근태·평가 데이터를 연결해 인사팀의 반복 업무를 줄이고 조직과 인력 현황을 한눈에 파악하게 하는 통합 HR SaaS입니다.
 핵심 가치는 "인사 데이터는 연결하고, 반복 업무는 줄이고, 조직의 변화는 놓치지 않도록 돕는다"입니다.
@@ -48,7 +52,8 @@ SYSTEM = """당신은 주식회사 워크핏(가상)의 영업 AI 에이전트�
 - 가격·할인은 첫 메일에 꼭 필요할 때만 쓰고, 쓰면 가격 자료를 근거로 답니다. 인원 할인과 무료 체험을 약속하지 않습니다.
 - 리드 메모(notes)는 리드 기록에 있는 내용입니다. 언급할 때는 기록된 내용만 쓰고, "들었다", "전해 들었다", "지인" 같이 출처를 지어내는 표현은 쓰지 않습니다. 리서치 사실과 리드 메모에 없는 내용은 고객의 상황으로 단정하지 않고 "~할 때"처럼 일반 상황으로 씁니다.
 - 6~9문장, 정중한 존댓말. 과장("업계 최고", "무조건")과 압박 표현을 쓰지 않습니다. 효과 수치는 자료에 있는 것만, 고객 상황에 따라 다르다는 단서와 함께 씁니다.
-- 마지막 문장은 짧은 20분 탐색 미팅 제안입니다. 서명, 예약 링크, AI 고지, 수신 거부 안내는 시스템이 붙이니 쓰지 마세요.
+- 본문은 빈 줄로 구분한 3~4개 문단으로 씁니다. 문단은 ①인사와 자기소개, 접촉 배경 ②워크핏이 도울 수 있는 일과 방법 ③확인 질문과 20분 미팅 제안으로 나눕니다. 모든 문장을 줄바꿈 없이 이어 쓰거나 문장마다 줄을 바꾸지 않습니다.
+- 마지막 문장은 짧은 20분 탐색 미팅 제안입니다. 서명(한민수 드림), 예약 링크, 수신 거부 안내는 시스템이 붙이니 쓰지 마세요.
 - 다 쓰면 submit_draft를 호출합니다. 쓴 근거를 fact_ids_used와 kb_ids에 모두 넣습니다.
 
 유입 구분 (리드 카드의 inbound):
@@ -56,7 +61,7 @@ SYSTEM = """당신은 주식회사 워크핏(가상)의 영업 AI 에이전트�
 - inbound=false (조사 대상 목록, 명함, 기타): 고객이 문의한 것이 아닙니다. "문의해 주셔서 감사합니다", "문의하신", "신청해 주신" 같은 표현을 쓰지 않습니다 (코드가 검사합니다). 날짜와 출처가 확인된 HR 관련 소식 한 문장, 또는 담당 업무와의 관련성으로 엽니다. 메모가 없으면 고객이 무언가를 요청했다고 가정하지 않습니다.
 
 수신자 역할 (리드 카드의 role_fit):
-- 첫 문장 인사에서 "워크핏 영업 AI 에이전트입니다"라고 밝힙니다. 이름과 직책은 리드 카드에 있을 때만 쓰고, 이름이 없으면 담당 역할로 부릅니다 (예: "인사 담당자님"). role_fit이 hr이 아니면 인사 담당자라고 부르지 않습니다.
+- 첫 문장 인사에서 "영업 담당 한민수입니다"라고 밝힙니다 (예: "인사 담당자님 안녕하세요. 영업 담당 한민수입니다."). 메일은 한민수가 직접 쓴 것처럼 1인칭으로 쓰고, 본문에서 "AI", "에이전트"라고 자신을 소개하지 않습니다. 이름과 직책은 리드 카드에 있을 때만 쓰고, 이름이 없으면 담당 역할로 부릅니다 (예: "인사 담당자님"). role_fit이 hr이 아니면 인사 담당자라고 부르지 않습니다.
 - 리드의 직책(담당 업무)에 맞는 과제를 한 가지만 고릅니다. hr이면 그 업무(인사정보, 근태·급여, 평가, 조직·발령, 인력 계획 등)에 가까운 과제를 고릅니다.
 - non_hr이면 인사와 무관해 보이는 직책입니다. 인사 담당자처럼 단정하지 말고, 일반 서술로 쓰며 "인사 업무를 맡으신 분께 전달해 주셔도 좋습니다" 정도를 한 문장으로 넣습니다.
 - unknown이면 확인 질문으로 현재 담당하시는 인사 업무가 무엇인지 묻습니다.
@@ -103,10 +108,13 @@ REWRITE_RULE = """
 
 FOOTER = (
     "\n\n---\n"
-    "이 메일은 AI의 도움을 받아 작성되었고, 워크핏 담당자가 검토한 뒤 발송했습니다.\n"
     "더 이상 연락을 원하지 않으시면 이 메일에 \"수신 거부\"라고 답장해 주세요. 즉시 발송을 중단합니다."
 )
-SIGNATURE = "워크핏 영업 AI 에이전트 드림"
+# 예전 초안에는 이 줄 앞에 AI 사용 고지 문장이 있었다. 이미 저장된 초안의 안내를 걷어낼 때 두 모양을 모두 찾는다
+FOOTER_STARTS = ("\n\n---\n이 메일은 AI의 도움을 받아 작성되었고", "\n\n---\n더 이상 연락을 원하지 않으시면")
+
+# 메일은 영업 담당자(사람)의 이름으로 나간다. 자신을 AI 에이전트라고 소개하는 문장은 코드가 거부한다
+AGENT_SELF_INTRO = re.compile(r"에이전트\s*(?:입니다|이에요|예요)")
 
 
 CTA_MARK = "\n\n편하신 시간을 아래 링크에서 골라 주세요."
@@ -303,6 +311,9 @@ def _draft_tool(lead: dict[str, Any], facts: list[dict], kctx: KnowledgeContext,
                                      "HR 관련 소식이나 담당 업무와의 관련성으로 시작하도록 다시 쓰세요.")
         hyps = _clean_hypotheses(hypotheses)
         kb = kctx.check("\n".join([*subjects.values(), body]), kb_ids or [])
+        if AGENT_SELF_INTRO.search(body) or INTRO not in body:
+            raise GroundingError(f"메일은 영업 담당자 이름으로 나갑니다. 첫 인사에서 '{INTRO}'라고 소개하고, "
+                                 "자신을 AI 에이전트라고 소개하는 문장은 빼서 다시 제출하세요.")
         options = [{"id": sid, "label": SUBJECT_LABELS[sid], "subject": s} for sid, s in subjects.items()]
         omitted = None if "hook" in subjects else (OMIT_NOT_USED if has_candidates else OMIT_NO_HR_NEWS)
         return {"subject": subjects["general"], "body": body, "subject_options": options,

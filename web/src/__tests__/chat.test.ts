@@ -38,22 +38,20 @@ describe("경로에서 챗 context 만들기", () => {
     expect(deriveChatContext("/a/leads/l1")).toEqual({ screen: "lead", lead_id: "l1" });
     expect(deriveChatContext("/a/memory")).toEqual({ screen: "memory" });
   });
-  it("디자인 B 경로", () => {
-    expect(deriveChatContext("/b/message/m2")).toEqual({ screen: "message", message_id: "m2" });
-    expect(deriveChatContext("/b/lead/l2")).toEqual({ screen: "lead", lead_id: "l2" });
-    expect(deriveChatContext("/b/settings")).toEqual({ screen: "settings" });
+  it("관제 화면 경로", () => {
+    expect(deriveChatContext("/a/control")).toEqual({ screen: "control" });
   });
   it("열려 있는 메일 패널이 있으면 그 메일과 고객을 채운다. 경로의 다른 메일은 덮어쓰지 않는다", () => {
-    expect(deriveChatContext("/b", { message_id: "m3", lead_id: "l3" })).toEqual({ screen: "inbox", message_id: "m3", lead_id: "l3" });
+    expect(deriveChatContext("/a", { message_id: "m3", lead_id: "l3" })).toEqual({ screen: "inbox", message_id: "m3", lead_id: "l3" });
     expect(deriveChatContext("/a/approvals/m1", { message_id: "m9", lead_id: "l9" })).toEqual({ screen: "message", message_id: "m1" });
   });
   it("알 수 없는 경로는 기타로 둔다", () => {
     expect(deriveChatContext("/login")).toEqual({ screen: "other" });
   });
   it("답변 칩은 행동에 따라 메모리 화면, 메일, 고객으로 연결한다", () => {
-    expect(actionLink({ type: "feedback_saved", label: "x" }, "/b")).toBe("/b/memory");
-    expect(actionLink({ type: "message_updated", label: "x", message_id: "m1" }, "/a")).toBe("/m/m1");
-    expect(actionLink({ type: "message_sent", label: "x", message_id: "m1", lead_id: "l1" }, "/a")).toBe("/l/l1");
+    expect(actionLink({ type: "feedback_saved", label: "x" })).toBe("/a/memory");
+    expect(actionLink({ type: "message_updated", label: "x", message_id: "m1" })).toBe("/m/m1");
+    expect(actionLink({ type: "message_sent", label: "x", message_id: "m1", lead_id: "l1" })).toBe("/l/l1");
     expect(needsRefresh([{ type: "feedback_deleted", label: "x" }])).toBe(true);
     expect(needsRefresh([])).toBe(false);
   });

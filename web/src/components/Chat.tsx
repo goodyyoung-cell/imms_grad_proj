@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { invalidate } from "../api/hooks";
 import { useAuth } from "../auth";
 import { chatErrorMessage, isSessionGone, needsRefresh, SCREEN_LABEL, suggestedPrompts } from "../lib/chat";
-import { actionLink, designBase, useChatContext } from "../lib/chatContext";
+import { actionLink, useChatContext } from "../lib/chatContext";
 import type { ChatAction, ChatTurn } from "../types";
 import { Badge } from "./ui";
 
@@ -171,13 +171,11 @@ const ACTION_TONE: Record<ChatAction["type"], "blue" | "green" | "red" | "violet
 
 /** 답변 아래에 "무슨 일이 일어났는지"를 칩으로 보여 준다. 누르면 해당 화면으로 간다. */
 export function ActionChips({ actions }: { actions: ChatAction[] }) {
-  const { pathname } = useLocation();
   if (actions.length === 0) return null;
-  const base = designBase(pathname);
   return (
     <ul className="chat-actions" aria-label="이번 답변에서 한 일">
       {actions.map((a, i) => {
-        const to = actionLink(a, base);
+        const to = actionLink(a);
         // 메모리 저장 칩은 서버 문구가 길어도 같은 이름으로 보여 주고, 내용은 마우스를 올리면 보인다
         const text = a.type === "feedback_saved" ? "메모리에 저장됨" : a.label;
         const chip = <Badge tone={ACTION_TONE[a.type] ?? "gray"} title={a.label}>{text}{to ? " →" : ""}</Badge>;
@@ -202,7 +200,6 @@ function ContextLine() {
 export function ChatPanel() {
   const { open, close, turns, sending, historyLoading, error, draft, setDraft, send, reset } = useChat();
   const ctx = useChatContext();
-  const { pathname } = useLocation();
   const titleId = useId();
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -232,7 +229,7 @@ export function ChatPanel() {
   const empty = turns.length === 0 && !sending && !historyLoading;
 
   return (
-    <section id="chat-panel" className={`chat-panel ${designBase(pathname) === "/b" ? "theme-b" : ""}`} role="dialog" aria-modal="false" aria-labelledby={titleId}
+    <section id="chat-panel" className="chat-panel" role="dialog" aria-modal="false" aria-labelledby={titleId}
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } }}>
       <header className="chat-head">
         <div>

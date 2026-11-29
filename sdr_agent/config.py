@@ -9,6 +9,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+# 메일 첫인사·서명과 전화에서 밝히는 발신자. 고객은 사람이 보낸 메일을 원하므로 AI 에이전트가 아니라 영업 담당자 이름으로 나간다.
+SALES_REP_NAME = "한민수"
+
 
 def _get(name: str, default: str | None = None) -> str | None:
     value = os.environ.get(name, default)

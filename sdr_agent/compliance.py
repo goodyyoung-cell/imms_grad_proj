@@ -15,10 +15,15 @@ import hashlib
 import hmac
 
 from .config import Settings
-from .workflows.draft import FOOTER
+from .workflows.draft import FOOTER, FOOTER_STARTS
 
 AD_PREFIX = "(광고) "
-FOOTER_START = "\n\n---\n이 메일은 AI의 도움을 받아 작성되었고"
+
+
+def footer_cut(body: str) -> int:
+    """본문에서 코드가 붙인 안내가 시작하는 위치. 없으면 -1. 예전 모양(AI 고지 포함)도 찾는다."""
+    hits = [i for i in (body.find(m) for m in FOOTER_STARTS) if i >= 0]
+    return min(hits) if hits else -1
 
 
 def ensure_ad_subject(subject: str) -> str:
@@ -58,7 +63,7 @@ def render_footer(s: Settings, lead_id: str | None) -> str:
 
 def apply_footer(body: str, s: Settings, lead_id: str | None) -> str:
     """본문 끝의 기존 안내를 걷어내고 새로 붙인다. 사람이 고치면서 지워도, 이미 붙어 있어도 한 번만 남는다."""
-    cut = body.find(FOOTER_START)
+    cut = footer_cut(body)
     base = body[:cut] if cut >= 0 else body
     return base.rstrip() + render_footer(s, lead_id)
 

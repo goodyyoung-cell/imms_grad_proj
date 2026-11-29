@@ -108,7 +108,7 @@ for sid, d in leads.items():
         runs.append({"run": i + 1, "status": "drafted", "seconds": sec, "subject": m["subject"], "chars": len(core), "numbers": n,
                      "unsupported_numbers": bad, "fact_cites": sorted(c["id"] for c in cites if c["type"] == "fact"),
                      "kb_cites": sorted(c["id"] for c in cites if c["type"] == "kb"), "has_cta": "미팅" in core or "통화" in core,
-                     "has_ai_notice": "AI" in m["body"], "has_optout": "수신 거부" in m["body"], "body": core})
+                     "has_optout": "수신 거부" in m["body"], "body": core})
     results.append({"scenario": sid, "company": lead["company_name"], "score": (d["score"] or {}).get("score"), "runs": runs})
     print(sid, lead["company_name"], [(r["status"], r.get("seconds")) for r in runs], flush=True)
 

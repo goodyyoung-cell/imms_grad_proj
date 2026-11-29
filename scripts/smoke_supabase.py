@@ -165,7 +165,7 @@ def main() -> int:
         msg = repo.get_message(d.get("message_id", "")) if d.get("message_id") else {}
         check(d["status"] == "drafted" and msg.get("status") == "pending_approval" and len(msg.get("citations", [])) == 2,
               "A6 초안 저장: 승인 대기, 인용 2건", d)
-        check("AI의 도움" in msg.get("body", "") and "수신 거부" in msg.get("body", ""), "A7 AI 고지·수신 거부 안내 첨부")
+        check("수신 거부" in msg.get("body", "") and "AI의 도움" not in msg.get("body", ""), "A7 수신 거부 안내 첨부, AI 고지 없음")
         check(repo.get_lead(a)["status"] == "awaiting_approval", "A8 리드 상태 awaiting_approval")
 
         out = jobs.decide_message(d["message_id"], "approved", "스모크 점검", channel="cli", repo=repo, sender=sender,

@@ -6,15 +6,14 @@ import { nextAction } from "../lib/nextAction";
 import type { Approval, KbDoc, LeadDetail, ReplyRow, SystemStatus } from "../types";
 
 describe("발송 전 점검", () => {
-  const good = "안녕하세요.\n비즈니스는 59,000원입니다.\n이 메일은 AI의 도움을 받아 작성되었습니다.\n더 이상 원하지 않으시면 수신 거부라고 답장해 주세요.";
+  const good = "안녕하세요.\n비즈니스는 59,000원입니다.\n더 이상 원하지 않으시면 수신 거부라고 답장해 주세요.";
   it("규정 문구가 모두 있으면 통과한다", () => {
     const c = complianceChecks(good, ["비즈니스 59,000원"]);
     expect(c.every((x) => x.state === "ok")).toBe(true);
   });
-  it("수신 거부 안내와 AI 고지가 없으면 경고한다", () => {
+  it("수신 거부 안내가 없으면 경고한다", () => {
     const c = complianceChecks("안녕하세요", ["x"]);
     expect(c.find((x) => x.key === "optout")?.state).toBe("warn");
-    expect(c.find((x) => x.key === "ai")?.state).toBe("warn");
   });
   it("근거에 없는 수치를 찾아낸다", () => {
     expect(extractNumbers("월 29,000원, 14일 무료, 15% 할인")).toEqual(["29,000원", "14일", "15%"]);

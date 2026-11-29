@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { useAction, useQuery } from "../api/hooks";
-import { useMemoryPath } from "../lib/chatContext";
+import { MEMORY_PATH } from "../lib/chatContext";
 import { useToast } from "../toast";
 import { Badge, Card, Empty, ErrorBox, Loading } from "./ui";
 
@@ -39,7 +39,6 @@ const RULES = [
 /** 운영 설정·상태: 안전장치, 연동 상태, 연결 시험. 연동을 켠 날 가장 먼저 확인하는 화면 */
 export function StatusPanel() {
   const toast = useToast();
-  const memoryPath = useMemoryPath();
   const q = useQuery(() => api.status(), [], { refreshMs: 30000 });
   const unsub = useQuery(() => api.leads({ status: "unsubscribed", limit: 100 }), []);
   const test = useAction(async () => {
@@ -84,7 +83,7 @@ export function StatusPanel() {
             {!s.slack.configured && <p className="muted small">토큰과 채널을 Cloud Run에 등록하면 연결 시험을 할 수 있습니다. 방법은 docs/admin-slack.md에 있습니다.</p>}
           </Card>
           {(s.chat || s.memory) && (
-            <Card title="AI 에이전트와 메모리" aside={<Link to={memoryPath} className="small">메모리 보기</Link>}>
+            <Card title="AI 에이전트와 메모리" aside={<Link to={MEMORY_PATH} className="small">메모리 보기</Link>}>
               <dl className="kv">
                 {s.chat && (
                   <>

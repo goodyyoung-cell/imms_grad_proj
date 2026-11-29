@@ -1,8 +1,8 @@
-import { useEffect } from "react";
-import { Link, NavLink, Route, Routes, Navigate } from "react-router-dom";
+import { NavLink, Route, Routes, Navigate } from "react-router-dom";
 import { api } from "../../api/client";
 import { useQuery } from "../../api/hooks";
 import { useAuth } from "../../auth";
+import { ControlPage } from "./ControlPage";
 import { ActivityPage, ApprovalsPage, Briefing, CallsPage, ExceptionsPage, HistoryPage, ImportPage, KbPage, LeadsPage, MemoryPage, MetricsPage, RepliesPage, SettingsPage } from "./pages";
 import { ChatButton } from "../../components/Chat";
 import { QuickSearch } from "../../components/QuickSearch";
@@ -10,7 +10,6 @@ import { QuickSearch } from "../../components/QuickSearch";
 /** 디자인 A: 업무함. 오늘 사람이 할 일을 종류별 목록에서 하나씩 처리한다. */
 export function DesignA() {
   const { name, logout, mock } = useAuth();
-  useEffect(() => { localStorage.setItem("sdr_design", "a"); }, []);
   const s = useQuery(() => api.summary(), [], { refreshMs: 30000 });
   const d = s.data;
   const human = d?.lead_status_counts.needs_human ?? 0;
@@ -27,6 +26,7 @@ export function DesignA() {
         <div className="brand"><span className="brand-mark" aria-hidden>W</span>워크핏 영업 AI 에이전트</div>
         {link("/a", "오늘 할 일", undefined, true)}
         <div className="nav-group">처리할 일</div>
+        {link("/a/control", "관제")}
         {link("/a/approvals", "승인 대기", d?.pending_approvals)}
         {link("/a/calls", "전화", d?.calls_due)}
         {link("/a/exceptions", "확인 필요", human)}
@@ -44,7 +44,6 @@ export function DesignA() {
         <div className="sidebar-foot">
           {mock && <div className="mock-pill">시연 데이터</div>}
           <div className="who">{name}</div>
-          <Link className="switch" to="/b" onClick={() => localStorage.setItem("sdr_design", "b")}>디자인 B로 보기</Link>
           <button className="link" onClick={logout}>로그아웃</button>
         </div>
       </nav>
@@ -53,6 +52,7 @@ export function DesignA() {
         <div className="a-content">
           <Routes>
             <Route index element={<Briefing />} />
+            <Route path="control" element={<ControlPage />} />
             <Route path="approvals/:id?" element={<ApprovalsPage />} />
             <Route path="calls/:id?" element={<CallsPage />} />
             <Route path="exceptions/:id?" element={<ExceptionsPage />} />

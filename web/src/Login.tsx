@@ -13,7 +13,7 @@ export function Login() {
   const [error, setError] = useState<string | null>(null);
   const from = (loc.state as { from?: string } | null)?.from;
 
-  const go = () => nav(from ?? `/${localStorage.getItem("sdr_design") === "b" ? "b" : "a"}`, { replace: true });
+  const go = () => nav(from ?? "/a", { replace: true });
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -157,7 +157,7 @@ def good_draft_llm():
     return ScriptedLLM([
         LLMResponse("가격 자료를 찾아봅니다", [call("search_kb", query=kb_query(pricing))]),
         LLMResponse("제출합니다", [call("submit_draft", subject="평가 시즌 현황 취합을 도와드립니다",
-                                         body="김가상 팀장님, 도입 상담을 요청해 주셔서 감사합니다. 평가 진행 현황을 한 화면에서 보도록 도와드립니다. "
+                                         body="김가상 팀장님 안녕하세요. 영업 담당 한민수입니다. 도입 상담을 요청해 주셔서 감사합니다. 평가 진행 현황을 한 화면에서 보도록 도와드립니다. "
                                               "금액은 인원과 모듈 범위로 견적에 정해집니다. 20분 탐색 미팅이 가능하실까요?",
                                          fact_ids_used=["F1"], kb_ids=[pricing.id])]),
     ])
@@ -181,7 +181,7 @@ def test_draft_rejects_ungrounded_price_then_accepts_fix():
         # 가격을 말했는데 가격 자료를 검색하지 않음 → 오류로 돌려받고 다시 씀
         LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="1인당 월 1만원입니다.")]),
         LLMResponse("", [call("search_kb", query=kb_query(pricing))]),
-        LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="금액은 인원과 모듈 범위에 따라 견적에 정해집니다.",
+        LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="영업 담당 한민수입니다. 금액은 인원과 모듈 범위에 따라 견적에 정해집니다.",
                               kb_ids=[pricing.id])]),
     ])
     log = MemoryRunLog()
@@ -199,7 +199,7 @@ def test_draft_rejects_kb_id_not_retrieved_and_unknown_fact():
     llm = ScriptedLLM([
         LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="b", kb_ids=[unseen])]),
         LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="b", fact_ids_used=["F999"])]),
-        LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="도입 상담 요청 감사합니다.", fact_ids_used=["F1"])]),
+        LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="영업 담당 한민수입니다. 도입 상담 요청 감사합니다.", fact_ids_used=["F1"])]),
     ])
     out = run_draft(LEAD, FACTS, SCORE, llm, MemoryRunLog())
     assert out["draft"]["citations"] == [{"type": "fact", "id": "F1"}]
@@ -538,6 +538,30 @@ def test_real_repo_without_log_factory_writes_run_logs_to_db():
 
     repo, new_log = jobs._wire(load_settings(), Repo(client=object()), None)
     assert isinstance(new_log(), SupabaseRunLog)  # 메모리 로그의 가짜 run_id가 DB에 들어가지 않게
+
+
+def test_run_log_and_facts_strip_nul_that_postgres_rejects():
+    from sdr_agent.agent import SupabaseRunLog
+    from sdr_agent.agent.runlog import Step
+    from sdr_agent.db import Repo
+
+    saved: dict[str, object] = {}
+
+    class _Table:
+        def __init__(self, name): self.name = name
+        def insert(self, row): saved[self.name] = row; return self
+        def execute(self): return self
+
+    class _Client:
+        def table(self, name): return _Table(name)
+
+    log = SupabaseRunLog(_Client())
+    log.step(Step(step_no=1, kind="tool", tool_name="fetch_page", input={"url": "a\x00b"},
+                  output={"text": "본문\x00끝", "links": [{"text": "x\x00"}]}, text="y\x00"))
+    assert "\x00" not in str(saved["agent_steps"])
+
+    Repo(_Client()).save_research("L1", "R1", [{"claim": "주장\x00", "evidence": "근거\x00"}], None)
+    assert "\x00" not in str(saved["research_facts"])
 
 
 @pytest.mark.parametrize("sent,call_at,phrase", [

@@ -13,6 +13,17 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def strip_nul(obj: Any) -> Any:
+    """Postgres는 텍스트·JSON 안의 NUL(\\u0000)을 저장하지 못한다. 외부 페이지에서 섞여 들어온 NUL을 지운다."""
+    if isinstance(obj, str):
+        return obj.replace("\x00", "")
+    if isinstance(obj, dict):
+        return {k: strip_nul(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [strip_nul(v) for v in obj]
+    return obj
+
+
 def get_client(settings: Settings | None = None):
     s = settings or load_settings()
     if not s.supabase_url or not s.supabase_secret_key:
@@ -285,7 +296,8 @@ class Repo:
 
     def save_research(self, lead_id: str, run_id: str | None, facts: list[dict], score: dict | None) -> None:
         if facts:
-            self.c.table("research_facts").insert([{**f, "lead_id": lead_id, "run_id": run_id} for f in facts]).execute()
+            self.c.table("research_facts").insert(
+                strip_nul([{**f, "lead_id": lead_id, "run_id": run_id} for f in facts])).execute()
         if score:
             self.c.table("lead_scores").insert({
                 "lead_id": lead_id, "run_id": run_id,

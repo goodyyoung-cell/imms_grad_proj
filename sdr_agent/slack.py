@@ -230,7 +230,7 @@ def edit_modal(message: dict, meta: str) -> dict:
         "blocks": [
             {"type": "section", "text": _plain(f"제목: {message.get('subject', '')}", 300)},
             {"type": "input", "block_id": "body_block", "label": _plain("본문", 100),
-             "hint": _plain("AI 사용 고지, 수신 거부 안내, 전송자 정보는 지워도 다시 붙습니다.", 150),
+             "hint": _plain("수신 거부 안내와 전송자 정보는 지워도 다시 붙습니다.", 150),
              "element": {"type": "plain_text_input", "action_id": "body", "multiline": True,
                          "initial_value": message.get("body", "")}},
         ],

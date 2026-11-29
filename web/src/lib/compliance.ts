@@ -21,9 +21,6 @@ export function complianceChecks(body: string, support: string[] | null): Check[
   checks.push(/수신\s?거부|unsubscribe/i.test(body)
     ? { key: "optout", label: "수신 거부 방법 안내", state: "ok" }
     : { key: "optout", label: "수신 거부 방법이 없습니다", state: "warn", detail: "본문에 수신 거부 방법이 있어야 합니다." });
-  checks.push(/AI/.test(body) && /(작성|도움|생성)/.test(body)
-    ? { key: "ai", label: "AI 사용 고지", state: "ok" }
-    : { key: "ai", label: "AI 사용 고지가 없습니다", state: "warn", detail: "AI의 도움을 받아 작성했다는 문구를 넣어야 합니다." });
   if (support === null) {
     checks.push({ key: "numbers", label: "수치 근거 확인은 승인 자료를 불러온 뒤 가능합니다", state: "info" });
   } else {

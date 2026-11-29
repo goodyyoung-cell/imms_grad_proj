@@ -20,6 +20,7 @@ import json
 from typing import Any
 
 from ..agent import RunLog, Tool, ToolRegistry, run_agent
+from ..config import SALES_REP_NAME
 from ..feedback import FEEDBACK_RULE, check_ids, goal_block
 from ..intake import is_inbound
 from ..kb import default_kb
@@ -50,7 +51,7 @@ DEFAULT_CR_QUESTIONS = [
 RECORD_FIELDS = ["메일 수신 여부", "희망 미팅 시기", "Compelling Reason", "통화 결과"]
 CR_ANGLES = ["현재 시스템", "반복 업무", "검토 범위", "일정·참여자", "계기", "미해결 비용"]
 
-SYSTEM = """당신은 주식회사 워크핏(가상)의 영업 AI 에이전트가 보낸 메일을 담당자가 전화로 팔로업하도록 준비를 돕는 에이전트입니다.
+SYSTEM = """당신은 주식회사 워크핏(가상)의 영업 담당 한민수가 보낸 메일을 한민수가 전화로 팔로업하도록 준비를 돕는 에이전트입니다.
 워크핏은 인사정보·근태·평가 데이터를 연결하는 통합 HR SaaS이고, 상대는 상장 대기업의 인사 관련 담당자입니다.
 고객에게 메일을 보냈고, 담당자가 곧 전화합니다 (메일을 언제 보냈는지는 목표에 적힌 표현을 그대로 쓰세요). 담당자가 전화로
 1) 메일을 잘 받으셨는지 확인하고, 2) 20분 탐색 미팅을 언제쯤 원하시는지 묻고,
@@ -108,7 +109,7 @@ def assemble(lead: dict, sent: dict, parts: dict, booking_url: str | None, when_
     """LLM 결과(또는 기본값)에 필수 문구와 고정 항목을 붙여 최종 스크립트로."""
     who = lead.get("name") or "담당자"
     title = f" {lead['title']}" if lead.get("title") else ""
-    opening = (f"안녕하세요, {who}{title}님. 워크핏 담당자 ○○○입니다. "
+    opening = (f"안녕하세요, {who}{title}님. 영업 담당 {SALES_REP_NAME}입니다. "
                f"{when_sent} '{sent.get('subject')}' 제목으로 메일을 드렸는데, 잘 받아 보셨을까요?")
     if parts.get("opening_hook"):
         opening += " " + parts["opening_hook"].strip()
@@ -126,7 +127,7 @@ def assemble(lead: dict, sent: dict, parts: dict, booking_url: str | None, when_
         "meeting_ask": meeting_ask,
         "compelling_questions": parts.get("compelling_questions") or DEFAULT_CR_QUESTIONS,
         "objections": parts.get("objections") or default_objections(),
-        "voicemail": parts.get("voicemail") or (f"안녕하세요, 워크핏 ○○○입니다. {who}님께 {when_sent} 워크핏 관련 메일을 "
+        "voicemail": parts.get("voicemail") or (f"안녕하세요, 워크핏 영업 담당 {SALES_REP_NAME}입니다. {who}님께 {when_sent} 워크핏 관련 메일을 "
                                                   "드려서 확인차 연락드렸습니다. 메일로 편한 시간을 알려 주시면 다시 연락드리겠습니다. 감사합니다."),
         "record_fields": RECORD_FIELDS,
         "citations": parts.get("citations", []),

@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { invalidate, useAction, useQuery } from "../api/hooks";
-import { useMemoryPath } from "../lib/chatContext";
+import { MEMORY_PATH } from "../lib/chatContext";
 import { kstDateTime } from "../lib/format";
 import { FEEDBACK_KIND, FEEDBACK_SCOPE, FEEDBACK_SOURCE } from "../lib/labels";
 import { countNotes, filterNotes, groupNotes, KIND_OPTIONS, validateNote } from "../lib/memory";
@@ -262,13 +262,12 @@ export function MemoryPanel() {
 /** 고객 상세 안의 작은 메모 구역: 이 고객에게만 적용되는 메모와 빠른 추가 */
 export function LeadNotes({ leadId, company }: { leadId: string; company: string }) {
   const q = useQuery(() => api.feedback({ lead_id: leadId, status: "active" }), [leadId]);
-  const memoryPath = useMemoryPath();
   const [adding, setAdding] = useState(false);
   const notes = q.data ?? [];
   return (
     <Card className="lead-notes" title={<>이 고객 메모 <span className="count">{notes.length}</span></>}
       aside={<span className="lead-notes-aside">
-        <Link to={memoryPath} className="small">메모리 전체 보기</Link>
+        <Link to={MEMORY_PATH} className="small">메모리 전체 보기</Link>
         <button type="button" className="btn sm" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? "닫기" : "메모 추가"}</button>
       </span>}>
       {q.loading && !q.data ? <Loading /> : q.error ? <ErrorBox message={q.error} onRetry={q.reload} /> : (

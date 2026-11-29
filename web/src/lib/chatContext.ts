@@ -25,24 +25,18 @@ export function pushChatFocus(focus: ChatFocus): () => void {
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 const snapshot = () => current;
 
-/** 경로(/a/approvals/ID, /b/lead/ID 등)에서 서버에 보낼 현재 화면 정보를 만든다 */
+/** 경로(/a/approvals/ID 등)에서 서버에 보낼 현재 화면 정보를 만든다 */
 export function deriveChatContext(pathname: string, focus: ChatFocus = {}): ChatContext {
   const [design, page, id] = pathname.split("/").filter(Boolean);
   let ctx: ChatContext;
   if (design === "a") {
     if (!page) ctx = { screen: "inbox" };
+    else if (page === "control") ctx = { screen: "control" };
     else if (page === "approvals") ctx = id ? { screen: "message", message_id: id } : { screen: "inbox" };
     else if (page === "calls") ctx = { screen: "calls" };
     else if (page === "leads" || page === "exceptions") ctx = id ? { screen: "lead", lead_id: id } : { screen: "leads" };
     else if (page === "replies") ctx = id ? { screen: "lead", lead_id: id } : { screen: "replies" };
     else if (page === "memory" || page === "settings") ctx = { screen: page };
-    else ctx = { screen: "other" };
-  } else if (design === "b") {
-    if (!page) ctx = { screen: "inbox" };
-    else if (page === "lead" && id) ctx = { screen: "lead", lead_id: id };
-    else if (page === "message" && id) ctx = { screen: "message", message_id: id };
-    else if (page === "call") ctx = { screen: "calls" };
-    else if (page === "replies" || page === "memory" || page === "settings") ctx = { screen: page };
     else ctx = { screen: "other" };
   } else {
     ctx = { screen: "other" };
@@ -64,17 +58,11 @@ export function useChatContext(): ChatContext {
   return useMemo(() => deriveChatContext(pathname, focus), [pathname, focus]);
 }
 
-/** 지금 쓰는 디자인의 경로 머리 (/a 또는 /b) */
-export const designBase = (pathname: string): "/a" | "/b" => (pathname.startsWith("/b") ? "/b" : "/a");
-
-export function useMemoryPath(): string {
-  const { pathname } = useLocation();
-  return `${designBase(pathname)}/memory`;
-}
+export const MEMORY_PATH = "/a/memory";
 
 /** 답변 아래 칩이 누르면 가는 곳. 메일과 고객은 Slack 링크와 같은 /m, /l 주소를 쓴다 */
-export function actionLink(a: ChatAction, base: "/a" | "/b"): string | null {
-  if (a.type === "feedback_saved" || a.type === "feedback_deleted") return `${base}/memory`;
+export function actionLink(a: ChatAction): string | null {
+  if (a.type === "feedback_saved" || a.type === "feedback_deleted") return MEMORY_PATH;
   if ((a.type === "message_sent" || a.type === "message_rejected") && a.lead_id) return `/l/${a.lead_id}`;
   if (a.message_id) return `/m/${a.message_id}`;
   if (a.lead_id) return `/l/${a.lead_id}`;
