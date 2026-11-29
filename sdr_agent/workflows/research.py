@@ -66,7 +66,7 @@ def run_research(
     naver: Any = None,
     google: Any = None,
     trigger: str = "manual",
-    max_steps: int = 12,
+    max_steps: int = 16,
     fetch=None,
 ) -> dict[str, Any]:
     ctx = ResearchContext(lead=lead, dart=dart, naver=naver, google=google, **({"fetch": fetch} if fetch else {}))

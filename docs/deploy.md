@@ -137,7 +137,7 @@ done
 ```bash
 gcloud run deploy sdr-agent --source . --region asia-northeast3 \
   --allow-unauthenticated --timeout 3600 --memory 1Gi \
-  --set-env-vars DEFAULT_LLM=claude,ANTHROPIC_MODEL=claude-sonnet-5-5,GEMINI_MODEL=<모델명>,AGENT_MAX_STEPS=12 \
+  --set-env-vars DEFAULT_LLM=claude,ANTHROPIC_MODEL=claude-sonnet-5-5,GEMINI_MODEL=<모델명>,AGENT_MAX_STEPS=16 \
   --set-secrets ANTHROPIC_API_KEY=anthropic-api-key:latest,GEMINI_API_KEY=gemini-api-key:latest,SUPABASE_URL=supabase-url:latest,SUPABASE_SECRET_KEY=supabase-secret-key:latest,DART_API_KEY=dart-api-key:latest,NAVER_CLIENT_ID=naver-client-id:latest,NAVER_CLIENT_SECRET=naver-client-secret:latest,JOB_TOKEN=job-token:latest
 ```
 
