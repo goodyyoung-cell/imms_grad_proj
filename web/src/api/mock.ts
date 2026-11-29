@@ -10,7 +10,7 @@ import { ApiError } from "./errors";
 import { INDUSTRIES, OMIT_NO_HR_NEWS, SEED_NOTES, decorateMessages } from "./chatFixtures";
 import { isInboundSource, SOURCE_TYPE } from "../lib/labels";
 import { BASELINE_TASKS, baselineOf, metricsOf, seedTimings, type Timing } from "./metricsFixtures";
-import { detectIntent, inferKind, inferScope, ruleFromText, shortenSubject } from "./mockChat";
+import { detectIntent, inferKind, inferScope, rewriteDirection, rewritePart, ruleFromText, shortenBody, shortenSubject } from "./mockChat";
 
 type Fixtures = {
   total: number;
@@ -105,7 +105,7 @@ const allCalls = () => Object.values(db.details).flatMap((d) => d.calls);
 
 const MAIL_FOOT = "\n\n---\n더 이상 연락을 원하지 않으시면 이 메일에 \"수신 거부\"라고 답장해 주세요. 즉시 발송을 중단합니다.";
 const THANKS: Record<string, string> = {
-  demo_request: "워크핏 데모를 요청해 주셔서 감사합니다.", web_inquiry: "웹으로 문의해 주셔서 감사합니다.", seminar: "세미나에 참석해 주셔서 감사합니다.",
+  demo_request: "워크핏HR 데모를 요청해 주셔서 감사합니다.", web_inquiry: "웹으로 문의해 주셔서 감사합니다.", seminar: "세미나에 참석해 주셔서 감사합니다.",
 };
 
 /** 인바운드만 감사 인사로 열고, 아웃바운드는 날짜와 출처가 있는 HR 소식이나 담당 업무와의 관련성으로 연다. HR 소식이 없으면 소식 반영 제목은 만들지 않는다 */
@@ -115,8 +115,8 @@ function mockDraft(lead: LeadDetail["lead"], facts: LeadDetail["facts"]): Pick<M
   const opening = isInboundSource(lead.source)
     ? (THANKS[lead.source] ?? "문의해 주셔서 감사합니다.")
     : news ? `${lead.company_name}의 관련 소식(${news})을 확인해 연락드렸습니다.` : `${lead.title} 업무와 관련된 인사 운영 과제를 도와드릴 수 있을지 여쭙고 싶어 연락드렸습니다.`;
-  const body = [`안녕하세요, ${lead.company_name} ${lead.name} ${lead.title}님. 영업 담당 한민수입니다.`, opening,
-    "워크핏은 흩어진 인사정보와 근태·평가 데이터를 연결해 인사팀의 반복 업무를 줄이도록 돕는 통합 HR SaaS입니다. 기존에 쓰시는 인사 시스템은 그대로 두고 필요한 기능부터 검토하는 방식도 가능합니다.",
+  const body = [`안녕하세요, ${lead.company_name} ${lead.name} ${lead.title}님. 워크핏 영업 담당 한민수입니다.`, opening,
+    "워크핏HR은 흩어진 인사정보와 근태·평가 데이터를 연결해 인사팀의 반복 업무를 줄이도록 돕는 통합 HR SaaS입니다. 기존에 쓰시는 인사 시스템은 그대로 두고 필요한 기능부터 검토하는 방식도 가능합니다.",
     "현재 인사정보, 근태, 평가는 어떤 시스템으로 운영하고 계신가요? 괜찮으시다면 20분 정도 현재 운영 방식을 듣고 적용 가능한 범위를 안내드리고 싶습니다.",
   ].join("\n") + "\n\n한민수 드림" + MAIL_FOOT;
   const general = "인사 운영의 반복 업무를 줄이도록 도와드립니다";
@@ -279,13 +279,30 @@ function chatAnswer(text: string, ctx: ChatContext): { reply: string; actions: C
   if (intent === "rewrite") {
     if (!target) return { reply: needTarget, actions };
     if (target.status !== "pending_approval") return { reply: "이미 처리된 메일이라 고칠 수 없습니다.", actions };
-    const before = target.subject;
-    const after = shortenSubject(before);
-    (target.revisions ??= []).push({ at: nowIso(), by: "시연", instruction: text, subject: before, body: target.body });
-    target.subject = after;
-    target.subject_choice = "custom";
-    actions.push({ type: "message_updated", label: "제목을 다시 썼습니다", message_id: target.id, lead_id: target.lead_id });
-    return { reply: `${leadLine(target.lead_id)}님께 보낼 메일 제목을 다시 썼습니다.\n이전: ${before}\n변경: ${after}\n본문은 그대로 두었고, 이전 버전은 메일 화면의 "이전 버전"에서 볼 수 있습니다.`, actions };
+    if (rewriteDirection(text) !== "shorter") {
+      return { reply: "시연 데이터의 에이전트는 메일을 \"더 짧게\" 줄이는 일만 할 수 있습니다. 문구를 새로 쓰거나 늘리는 일은 실제 에이전트(LLM)가 합니다.\n시연에서는 \"본문 더 짧게\"나 \"제목 더 짧게\"라고 말씀해 주세요.", actions };
+    }
+    const part = rewritePart(text);
+    const beforeSubject = target.subject;
+    const beforeBody = target.body;
+    const sub = part === "body" ? null : shortenSubject(beforeSubject);
+    const subChanged = sub !== null && sub !== beforeSubject;
+    const bod = part === "subject" ? null : shortenBody(beforeBody);
+    const bodChanged = bod !== null && bod.dropped.length > 0;
+    const lines: string[] = [];
+    if (sub !== null) lines.push(subChanged ? `제목을 줄였습니다.\n이전: ${beforeSubject}\n변경: ${sub}` : "제목은 이미 짧아서 그대로 뒀습니다.");
+    if (bod !== null) {
+      lines.push(bodChanged
+        ? `본문을 ${bod.before}자에서 ${bod.after}자로 줄였습니다. 뺀 문장:\n${bod.dropped.map((s) => `- ${s.length > 60 ? `${s.slice(0, 60)}…` : s}`).join("\n")}\n인사와 소개, 메일을 보낸 이유, 가설 표시, 가격 안내, 미팅 요청, 서명, 수신 거부 안내는 그대로 두었습니다.`
+        : "본문에서 더 뺄 문장이 없습니다. 남은 문장은 인사와 소개, 메일을 보낸 이유, 가설 표시, 가격 안내, 미팅 요청이라 그대로 두었습니다. 문구를 직접 고치려면 메일 화면의 수정을 써 주세요.");
+    }
+    if (!subChanged && !bodChanged) return { reply: lines.join("\n"), actions };
+    (target.revisions ??= []).push({ at: nowIso(), by: "시연", instruction: text, subject: beforeSubject, body: beforeBody });
+    if (subChanged) { target.subject = sub; target.subject_choice = "custom"; }
+    if (bodChanged) target.body = bod.body;
+    const what = subChanged && bodChanged ? "제목과 본문" : subChanged ? "제목" : "본문";
+    actions.push({ type: "message_updated", label: `${what}을 줄였습니다`, message_id: target.id, lead_id: target.lead_id });
+    return { reply: `${leadLine(target.lead_id)}님께 보낼 메일을 고쳤습니다.\n${lines.join("\n")}\n이전 버전은 메일 화면의 "이전 버전"에서 볼 수 있습니다.`, actions };
   }
 
   if (intent === "remember") {
@@ -314,7 +331,7 @@ function chatAnswer(text: string, ctx: ChatContext): { reply: string; actions: C
   }
 
   return {
-    reply: "다음 일을 도와 드립니다.\n- 승인 대기 메일 보기: \"대기 중인 승인 요청 보여줘\"\n- 지금 보는 메일 제목 다시 쓰기: \"이 메일 제목을 더 짧게 다시 써줘\"\n- 피드백을 메모리에 저장: \"앞으로 가격 이야기를 빼줘 (기억해)\"\n- 지금 보는 메일 승인·발송: \"이 메일 발송해\"\n시연 데이터의 에이전트는 키워드로만 알아듣습니다.",
+    reply: "말씀하신 내용을 알아듣지 못했습니다. 시연 데이터의 에이전트는 키워드로만 알아듣고, 아래 일을 합니다.\n- 승인 대기 메일 보기: \"대기 중인 승인 요청 보여줘\"\n- 지금 보는 메일 줄이기: \"메일 본문 더 짧게\" 또는 \"제목 더 짧게\"\n- 피드백을 메모리에 저장: \"앞으로 가격 이야기를 빼줘 (기억해)\"\n- 지금 보는 메일 승인·발송: \"이 메일 발송해\"\n문구를 새로 쓰는 일은 실제 에이전트(LLM)가 합니다.",
     actions,
   };
 }

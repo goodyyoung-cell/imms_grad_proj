@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockRequest, resetMock, setMockChatDelay } from "../api/mock";
-import { detectIntent, inferScope, ruleFromText, shortenSubject } from "../api/mockChat";
+import { detectIntent, inferScope, rewriteDirection, rewritePart, ruleFromText, shortenBody, shortenSubject } from "../api/mockChat";
 import { ApiError } from "../api/errors";
 import { chatErrorMessage, isSessionGone, needsRefresh } from "../lib/chat";
 import { actionLink, deriveChatContext } from "../lib/chatContext";
@@ -66,6 +66,46 @@ describe("모의 챗의 말 알아듣기", () => {
     expect(detectIntent("이 메일 발송해")).toBe("send");
     expect(detectIntent("방금 저장한 기억 지워줘")).toBe("forget");
     expect(detectIntent("안녕")).toBe("help");
+    expect(detectIntent("메일 본문 더 짧게")).toBe("rewrite");
+    expect(detectIntent("메일 본문 더 안짧아졌는데?")).toBe("rewrite");
+    expect(detectIntent("메일 더 짧게해")).toBe("rewrite");
+  });
+  it("고칠 곳과 방향을 가른다", () => {
+    expect(rewritePart("메일 본문 더 짧게")).toBe("body");
+    expect(rewritePart("메일 더 짧게해")).toBe("body");
+    expect(rewritePart("제목을 더 짧게")).toBe("subject");
+    expect(rewritePart("제목과 본문 둘 다 짧게")).toBe("both");
+    expect(rewriteDirection("본문 더 짧게")).toBe("shorter");
+    expect(rewriteDirection("본문을 더 길게")).toBe("longer");
+    expect(rewriteDirection("본문 다시 써줘")).toBe("other");
+  });
+  it("본문은 지킬 문장을 남기고 긴 문장부터 줄인다", () => {
+    const body = [
+      "안녕하세요, 가나다 홍길동 팀장님. 워크핏 영업 담당 한민수입니다.",
+      "가나다의 신규시설투자 공시를 확인해 연락드렸습니다.",
+      "워크핏HR은 흩어진 인사정보를 연결해 반복 업무를 줄이도록 돕는 통합 HR SaaS입니다. 기존 시스템은 그대로 두고 필요한 기능부터 검토하는 방식도 가능합니다.",
+      "다만 이는 공개 자료만 보고 세운 가설입니다. 현재 인사정보는 어떻게 운영하시나요?",
+      "괜찮으시다면 20분 정도 현재 운영 방식을 듣고 싶습니다.",
+      "",
+      "한민수 드림",
+      "",
+      "---",
+      "더 이상 연락을 원하지 않으시면 이 메일에 \"수신 거부\"라고 답장해 주세요.",
+    ].join("\n");
+    const r = shortenBody(body);
+    expect(r.dropped.length).toBeGreaterThan(0);
+    expect(r.after).toBeLessThan(r.before);
+    expect(r.body).toContain("워크핏 영업 담당 한민수입니다");
+    expect(r.body).toContain("신규시설투자 공시");
+    expect(r.body).toContain("가설");
+    expect(r.body).toContain("괜찮으시다면 20분");
+    expect(r.body).toContain("\n\n한민수 드림");
+    expect(r.body).toContain("수신 거부");
+    const again = shortenBody(r.body);
+    expect(again.after).toBeLessThanOrEqual(r.after);
+    const last = shortenBody("안녕하세요. 한민수입니다.\n공시를 확인했습니다.\n20분 정도 듣고 싶습니다.\n\n한민수 드림");
+    expect(last.dropped).toEqual([]);
+    expect(last.body).toContain("20분 정도");
   });
   it("제목은 줄이고, 한 줄 규칙과 범위를 뽑는다", () => {
     const s = shortenSubject("[워크핏] 알테오젠 합병 이후 인사정보 통합을 도와드립니다");
@@ -102,6 +142,38 @@ describe("모의 챗이 모의 데이터를 실제로 바꾼다", () => {
     expect(after.subject).not.toBe(m.subject);
     expect(after.subject_choice).toBe("custom");
     expect(after.revisions?.at(-1)?.subject).toBe(m.subject);
+  });
+
+  it("본문을 줄이라고 하면 본문만 줄고 제목은 그대로이며, 줄일 게 없으면 솔직하게 말한다", async () => {
+    const m = (await pendingList())[0];
+    const ctx = { screen: "message", message_id: m.id };
+    const r = await chat("메일 본문 더 짧게", ctx);
+    const after = (await pendingList()).find((x) => x.id === m.id)!;
+    expect(r.actions.map((a) => a.type)).toEqual(["message_updated"]);
+    expect(r.reply).toContain("본문을");
+    expect(r.reply).not.toContain("제목을");
+    expect(after.subject).toBe(m.subject);
+    expect(after.body.length).toBeLessThan(m.body.length);
+    expect(after.body).toContain("한민수 드림");
+    expect(after.body).toContain("수신 거부");
+    expect(after.revisions?.at(-1)?.body).toBe(m.body);
+    let len = after.body.length;
+    for (let i = 0; i < 6; i++) {
+      const next = await chat("더 안 짧아졌는데? 본문 더 짧게", ctx);
+      const cur = (await pendingList()).find((x) => x.id === m.id)!;
+      expect(cur.body.length).toBeLessThanOrEqual(len);
+      if (next.actions.length === 0) { expect(next.reply).toContain("더 뺄 문장이 없습니다"); return; }
+      len = cur.body.length;
+    }
+    throw new Error("본문이 끝없이 줄어든다");
+  });
+
+  it("못 하는 말은 못 한다고 하고 데이터를 바꾸지 않는다", async () => {
+    const m = (await pendingList())[0];
+    const r = await chat("메일 본문 더 길게 써줘", { screen: "message", message_id: m.id });
+    expect(r.actions).toEqual([]);
+    expect(r.reply).toContain("더 짧게");
+    expect((await pendingList()).find((x) => x.id === m.id)!.body).toBe(m.body);
   });
 
   it("메일을 모르면 어느 메일인지 되묻는다", async () => {

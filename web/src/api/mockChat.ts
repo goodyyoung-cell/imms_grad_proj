@@ -9,9 +9,73 @@ export function detectIntent(text: string): ChatIntent {
   if (/(메모리|기억|규칙).*(지워|삭제|잊)|(지워|삭제|잊).*(메모리|기억|규칙)/.test(t)) return "forget";
   if (/기억|앞으로|다음부터|항상|늘 /.test(t)) return "remember";
   if (/발송|보내|승인해|승인하고/.test(t)) return "send";
-  if (/다시 ?써|다시 ?작성|고쳐|짧게|더 길게|바꿔/.test(t)) return "rewrite";
+  if (/다시 ?써|다시 ?작성|고쳐|짧|줄여|간결|간단|요약|길게|늘려|자세|풀어|바꿔/.test(t)) return "rewrite";
   if (/대기|승인 ?(목록|요청|건)|목록|보여/.test(t)) return "pending";
   return "help";
+}
+
+export type RewritePart = "subject" | "body" | "both";
+export type RewriteDirection = "shorter" | "longer" | "other";
+
+/** 고칠 곳. "제목"만 말하면 제목, "본문"이나 그냥 "메일"이면 본문, 둘 다 말하면 둘 다다 */
+export function rewritePart(text: string): RewritePart {
+  const subject = /제목/.test(text);
+  const body = /본문|내용|문장|문단/.test(text);
+  if (subject && body) return "both";
+  return subject ? "subject" : "body";
+}
+
+export function rewriteDirection(text: string): RewriteDirection {
+  if (/짧|줄여|간결|간단|요약/.test(text)) return "shorter";
+  if (/길게|늘려|자세|풀어/.test(text)) return "longer";
+  return "other";
+}
+
+const KEEP = /가설|VAT|가상 설정|\d[\d,]*만?\s*원/;
+
+/** 문장 단위로 쪼갠다. 숫자의 소수점이나 쉼표에서는 끊지 않는다 */
+const sentencesOf = (p: string): string[] => (p.match(/.+?(?:[.?!]+(?=\s|$)|$)\s*/gs) ?? [p]).map((s) => s.trim()).filter(Boolean);
+
+export interface ShortenedBody { body: string; dropped: string[]; before: number; after: number }
+
+/**
+ * 본문을 줄인다. 인사와 소개, 메일을 보낸 이유(둘째 문단), 마지막의 미팅 요청, 서명, 법정 고지는 그대로 두고,
+ * 가설 표시와 가격 문장도 뺄 수 없는 문장으로 지킨다. 나머지 중 긴 문장부터 빼서 글자 수가 약 25% 줄 때까지 뺀다.
+ */
+export function shortenBody(body: string): ShortenedBody {
+  const cut = body.indexOf("\n\n---\n");
+  const main = cut >= 0 ? body.slice(0, cut) : body;
+  const foot = cut >= 0 ? body.slice(cut) : "";
+  const at = main.lastIndexOf("\n\n");
+  const hasSign = at >= 0 && main.length - at < 30;
+  const text = hasSign ? main.slice(0, at) : main;
+  const sign = hasSign ? main.slice(at) : "";
+
+  const paras = text.split("\n").map(sentencesOf);
+  const last = paras.length - 1;
+  const units: { p: number; s: number; len: number; group: number }[] = [];
+  paras.forEach((ss, p) => ss.forEach((s, i) => {
+    if (p < 2 || KEEP.test(s) || (p === last && i === ss.length - 1)) return;
+    units.push({ p, s: i, len: s.length, group: i === 0 && p !== last ? 1 : 0 });
+  }));
+  units.sort((a, b) => a.group - b.group || b.len - a.len);
+
+  const before = text.length;
+  const goal = Math.ceil(before * 0.75);
+  const gone = new Set<string>();
+  const dropped: string[] = [];
+  let size = before;
+  for (const u of units) {
+    if (size <= goal) break;
+    gone.add(`${u.p}:${u.s}`);
+    dropped.push(paras[u.p][u.s]);
+    size -= u.len + 1;
+  }
+  if (dropped.length === 0) return { body, dropped, before, after: before };
+  const kept = paras
+    .map((ss, p) => ss.filter((_, i) => !gone.has(`${p}:${i}`)).join(" "))
+    .filter(Boolean).join("\n");
+  return { body: kept + sign + foot, dropped, before, after: kept.length };
 }
 
 /** 제목을 더 짧게. 말머리, 군더더기 어미를 떼고 28자 안으로 줄인다. 제목 규칙이라 "도와드립니다"는 남긴다 */
@@ -37,7 +101,7 @@ export function shortenSubject(subject: string): string {
     }
     s = [head, tail].filter(Boolean).join(" ");
   }
-  return s && s !== src ? s : `${src} 안내`;
+  return s || src;
 }
 
 /** 사용자가 한 말에서 한 줄 규칙을 뽑는다. 예: "이 고객은 앞으로 가격 이야기를 빼줘" -> "가격 이야기를 뺀다." */

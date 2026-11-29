@@ -190,7 +190,7 @@ FORM = {"name": "김가상", "email": "kim@hanbit.example", "company_name": "한
 
 def test_form_page_and_successful_submit_records_consent(client):
     page = client.get("/form").text
-    assert "개인정보" in page and "워크핏 도입 상담 신청" in page and "노바" not in page
+    assert "개인정보" in page and "워크핏HR 도입 상담 신청" in page and "노바" not in page
     r = client.post("/form/submit", data=FORM)
     assert r.status_code == 200 and "감사합니다" in r.text
     [lead] = client.repo.leads.values()

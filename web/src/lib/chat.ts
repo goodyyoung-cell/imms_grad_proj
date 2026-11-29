@@ -40,8 +40,8 @@ export function needsRefresh(actions: ChatAction[]): boolean {
 export function suggestedPrompts(screen: string | undefined, hasMessage: boolean): string[] {
   const memory = "이 고객은 앞으로 가격 이야기를 빼줘 (기억해)";
   if (hasMessage || screen === "message") {
-    return ["이 메일 제목을 더 짧게 다시 써줘", memory, "이 메일 발송해", "대기 중인 승인 요청 보여줘"];
+    return ["메일 본문 더 짧게", "이 메일 제목을 더 짧게 다시 써줘", memory, "이 메일 발송해"];
   }
-  if (screen === "lead") return [memory, "대기 중인 승인 요청 보여줘", "이 메일 제목을 더 짧게 다시 써줘"];
-  return ["대기 중인 승인 요청 보여줘", "이 메일 제목을 더 짧게 다시 써줘", memory, "이 메일 발송해"];
+  if (screen === "lead") return [memory, "대기 중인 승인 요청 보여줘", "메일 본문 더 짧게"];
+  return ["대기 중인 승인 요청 보여줘", "메일 본문 더 짧게", memory, "이 메일 발송해"];
 }

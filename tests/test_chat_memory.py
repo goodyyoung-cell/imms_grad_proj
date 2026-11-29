@@ -149,7 +149,7 @@ def good_submit(**over):
     args = dict(subject="평가 시즌 현황 취합을 도와드립니다",
                 subject_company="한빛머티리얼즈의 신규 사업장 인사 운영을 도와드립니다",
                 subject_hook="신규 공장 착공, 사업장별 인원 취합을 도와드립니다",
-                body="김가상 팀장님 안녕하세요. 영업 담당 한민수입니다. 충북 오창에 신규 공장을 착공하신다는 소식을 확인해 연락드렸습니다. 사업장별 인원과 근태 취합을 줄이도록 도와드립니다. "
+                body="김가상 팀장님 안녕하세요. 워크핏 영업 담당 한민수입니다. 충북 오창에 신규 공장을 착공하신다는 소식을 확인해 연락드렸습니다. 사업장별 인원과 근태 취합을 줄이도록 도와드립니다. "
                      "신규 사업장의 인사정보 취합도 점검하고 계신가요? 20분 탐색 미팅이 가능하실까요?",
                 hook={"type": "company", "summary": "충북 오창 신규 공장 착공과 경력 채용 확대", "fact_ids": ["F2"]},
                 fact_ids_used=["F1", "F2"])
@@ -279,7 +279,7 @@ OUTBOUND = {**LEAD, "source": "target_list", "notes": None}
 def role_submit(**over):
     args = dict(subject="신규 사업장 인사정보 취합을 도와드립니다",
                 subject_company="한빛머티리얼즈의 인사정보 취합을 도와드립니다",
-                body="인사 담당자님 안녕하세요. 영업 담당 한민수입니다. 인사팀 업무와 관련해 연락드렸습니다. "
+                body="인사 담당자님 안녕하세요. 워크핏 영업 담당 한민수입니다. 인사팀 업무와 관련해 연락드렸습니다. "
                      "사업장별 구성원 정보를 연결해 반복 취합을 줄이도록 도와드립니다. 현재 인사정보는 어떤 시스템으로 관리하시나요? "
                      "20분 탐색 미팅이 가능하실까요?",
                 hook={"type": "role", "summary": "인사팀장의 담당 업무와 인사정보 취합의 관련성", "fact_ids": ["F1"]},
@@ -314,7 +314,7 @@ def test_non_hr_news_cannot_be_the_hook_and_does_not_force_one():
 
 
 def test_outbound_cannot_thank_for_an_inquiry_but_inbound_can():
-    thanks = "문의해 주셔서 감사합니다. 영업 담당 한민수입니다. 사업장별 구성원 정보 취합을 도와드립니다. 20분 탐색 미팅이 가능하실까요?"
+    thanks = "문의해 주셔서 감사합니다. 워크핏 영업 담당 한민수입니다. 사업장별 구성원 정보 취합을 도와드립니다. 20분 탐색 미팅이 가능하실까요?"
     facts = [FACTS[0]]
     llm = ScriptedLLM([LLMResponse("", [role_submit(body=thanks)]),
                        LLMResponse("", [role_submit(subject="문의하신 인사정보 취합을 도와드립니다")]),
@@ -354,7 +354,7 @@ def test_hook_requires_hr_related_industry_item_and_hypotheses_are_limited():
 
 def test_signature_is_added_by_code_and_a_different_signature_is_refused():
     log = MemoryRunLog()
-    own = role_submit(body="영업 담당 한민수입니다. 20분 탐색 미팅이 가능하실까요?\n\n" + SIGNATURE)
+    own = role_submit(body="워크핏 영업 담당 한민수입니다. 20분 탐색 미팅이 가능하실까요?\n\n" + SIGNATURE)
     fake = role_submit(body="본문입니다.\n\n김영업 드림")
     out = run_draft(OUTBOUND, [FACTS[0]], None, ScriptedLLM([LLMResponse("", [fake]), LLMResponse("", [own])]), log, today=TODAY)
     [err] = [s.output["error"] for s in log.steps if s.kind == "tool" and s.is_error]
@@ -365,12 +365,13 @@ def test_mail_goes_out_under_the_sales_reps_name_not_as_an_ai_agent():
     log = MemoryRunLog()
     as_agent = role_submit(body="인사 담당자님 안녕하세요. 워크핏 영업 AI 에이전트입니다. 20분 탐색 미팅이 가능하실까요?")
     no_intro = role_submit(body="인사 담당자님 안녕하세요. 20분 탐색 미팅이 가능하실까요?")
-    llm = ScriptedLLM([LLMResponse("", [as_agent]), LLMResponse("", [no_intro]), LLMResponse("", [role_submit()])])
+    no_company = role_submit(body="인사 담당자님 안녕하세요. 영업 담당 한민수입니다. 20분 탐색 미팅이 가능하실까요?")
+    llm = ScriptedLLM([LLMResponse("", [as_agent]), LLMResponse("", [no_intro]), LLMResponse("", [no_company]), LLMResponse("", [role_submit()])])
     out = run_draft(OUTBOUND, [FACTS[0]], None, llm, log, today=TODAY)
     errors = [s.output["error"] for s in log.steps if s.kind == "tool" and s.is_error]
-    assert len(errors) == 2 and all("영업 담당 한민수입니다" in e for e in errors)
+    assert len(errors) == 3 and all("워크핏 영업 담당 한민수입니다" in e for e in errors)
     body = out["draft"]["body"]
-    assert "영업 담당 한민수입니다" in body and "에이전트" not in body.split("---")[0] and SIGNATURE == "한민수 드림"
+    assert "워크핏 영업 담당 한민수입니다" in body and "에이전트" not in body.split("---")[0] and SIGNATURE == "한민수 드림"
 
 
 def test_strip_generated_tail_removes_cta_signature_and_footer():

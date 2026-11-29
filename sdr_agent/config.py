@@ -10,7 +10,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # 메일 첫인사·서명과 전화에서 밝히는 발신자. 고객은 사람이 보낸 메일을 원하므로 AI 에이전트가 아니라 영업 담당자 이름으로 나간다.
+# 소개는 "워크핏 영업 담당 한민수입니다"처럼 회사를 먼저 밝힌다. 회사명은 워크핏, 제품명은 워크핏HR이다.
 SALES_REP_NAME = "한민수"
+COMPANY_NAME = "워크핏"
+PRODUCT_NAME = "워크핏HR"
 
 
 def _get(name: str, default: str | None = None) -> str | None:

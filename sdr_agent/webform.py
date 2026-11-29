@@ -51,8 +51,8 @@ button{font:inherit;font-weight:700;background:var(--accent);color:var(--accent-
 """
 
 FORM_HTML = """<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>워크핏 도입 상담 신청</title><style>{style}</style></head><body><main>
-<div class="brand">주식회사 워크핏 · 워크핏</div>
+<title>워크핏HR 도입 상담 신청</title><style>{style}</style></head><body><main>
+<div class="brand">주식회사 워크핏 · 워크핏HR</div>
 <h1>도입 상담 신청</h1>
 <p class="lead">흩어진 인사정보·근태·평가 데이터를 연결하는 통합 HR SaaS. 남겨 주시면 담당자가 연락드립니다.<br>(연구용 가상 회사입니다)</p>
 {error}
@@ -80,7 +80,7 @@ FORM_HTML = """<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta 
 
 DONE_HTML = """<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>신청 완료</title><style>{style}</style></head><body><main>
-<div class="brand">주식회사 워크핏 · 워크핏</div><h1>신청해 주셔서 감사합니다</h1>
+<div class="brand">주식회사 워크핏 · 워크핏HR</div><h1>신청해 주셔서 감사합니다</h1>
 <p class="lead">영업일 기준 하루 안에 담당자가 연락드립니다.</p></main></body></html>"""
 
 

@@ -65,7 +65,7 @@ interface Overlay {
 const OVERLAYS: Record<string, Overlay> = {
   // 리노공업: 웹 문의(인바운드). 신공장 투자는 사업장 신설 소식이라 소식 반영 제목이 있다. 가설은 없다
   "589e0a77-9255-4317-b758-15eaf2f00f93": {
-    options: { company: "리노공업 문의 워크핏 가격 안내로 도와드립니다", hook: "신공장 인사 운영과 가격 안내를 도와드립니다" },
+    options: { company: "리노공업 문의 워크핏HR 가격 안내로 도와드립니다", hook: "신공장 인사 운영과 가격 안내를 도와드립니다" },
     choice: "general",
     hook: { type: "company", summary: "2026-11-10 신규시설투자 공시와 1,717억 원 규모 신공장 투자 보도(2026-11-24). 사업장 신설 소식으로 분류했습니다.",
       source_url: "http://www.thevaluenews.co.kr/news/view.php?idx=203595", source_title: "더밸류뉴스 보도 (2026-11-24)" },
@@ -93,9 +93,9 @@ const OVERLAYS: Record<string, Overlay> = {
   },
   // 삼양식품: 웹 문의(인바운드). 해외 판매 소식만으로는 인사 문제를 추론하지 않아 소식 반영 제목이 없다
   "c93f03db-e682-48b3-8ad6-2a9b4bdf43f3": {
-    options: { company: "삼양식품 문의 워크핏 가격 안내로 도와드립니다" },
+    options: { company: "삼양식품 문의 워크핏HR 가격 안내로 도와드립니다" },
     choice: "general",
-    hook: { type: "inquiry", summary: "웹 문의: 워크핏 가격이 궁금합니다.", source_url: null, source_title: null },
+    hook: { type: "inquiry", summary: "웹 문의: 워크핏HR 가격이 궁금합니다.", source_url: null, source_title: null },
     omittedReason: OMIT_NO_HR_NEWS,
     hypotheses: ["국내 공장과 해외 현지 법인이 함께 있어 법인·사업장별 인원 현황을 취합하는 작업이 번거로울 수 있습니다.", "이미 쓰는 인사 시스템이 있을 수 있어, 보완하려는 업무가 있는지 먼저 확인해야 합니다."],
     feedback: applied("fb-seed-1", "fb-seed-2"),

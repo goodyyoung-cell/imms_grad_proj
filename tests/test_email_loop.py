@@ -157,7 +157,7 @@ def good_draft_llm():
     return ScriptedLLM([
         LLMResponse("가격 자료를 찾아봅니다", [call("search_kb", query=kb_query(pricing))]),
         LLMResponse("제출합니다", [call("submit_draft", subject="평가 시즌 현황 취합을 도와드립니다",
-                                         body="김가상 팀장님 안녕하세요. 영업 담당 한민수입니다. 도입 상담을 요청해 주셔서 감사합니다. 평가 진행 현황을 한 화면에서 보도록 도와드립니다. "
+                                         body="김가상 팀장님 안녕하세요. 워크핏 영업 담당 한민수입니다. 도입 상담을 요청해 주셔서 감사합니다. 평가 진행 현황을 한 화면에서 보도록 도와드립니다. "
                                               "금액은 인원과 모듈 범위로 견적에 정해집니다. 20분 탐색 미팅이 가능하실까요?",
                                          fact_ids_used=["F1"], kb_ids=[pricing.id])]),
     ])
@@ -181,7 +181,7 @@ def test_draft_rejects_ungrounded_price_then_accepts_fix():
         # 가격을 말했는데 가격 자료를 검색하지 않음 → 오류로 돌려받고 다시 씀
         LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="1인당 월 1만원입니다.")]),
         LLMResponse("", [call("search_kb", query=kb_query(pricing))]),
-        LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="영업 담당 한민수입니다. 금액은 인원과 모듈 범위에 따라 견적에 정해집니다.",
+        LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="워크핏 영업 담당 한민수입니다. 금액은 인원과 모듈 범위에 따라 견적에 정해집니다.",
                               kb_ids=[pricing.id])]),
     ])
     log = MemoryRunLog()
@@ -199,7 +199,7 @@ def test_draft_rejects_kb_id_not_retrieved_and_unknown_fact():
     llm = ScriptedLLM([
         LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="b", kb_ids=[unseen])]),
         LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="b", fact_ids_used=["F999"])]),
-        LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="영업 담당 한민수입니다. 도입 상담 요청 감사합니다.", fact_ids_used=["F1"])]),
+        LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="워크핏 영업 담당 한민수입니다. 도입 상담 요청 감사합니다.", fact_ids_used=["F1"])]),
     ])
     out = run_draft(LEAD, FACTS, SCORE, llm, MemoryRunLog())
     assert out["draft"]["citations"] == [{"type": "fact", "id": "F1"}]
