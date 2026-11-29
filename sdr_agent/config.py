@@ -84,7 +84,7 @@ def load_settings() -> Settings:
         supabase_secret_key=_get("SUPABASE_SECRET_KEY"),
         dart_api_key=_get("DART_API_KEY"),
         job_token=_get("JOB_TOKEN"),
-        agent_max_steps=int(_get("AGENT_MAX_STEPS", "12")),
+        agent_max_steps=int(_get("AGENT_MAX_STEPS", "16")),
         naver_client_id=_get("NAVER_CLIENT_ID"),
         naver_client_secret=_get("NAVER_CLIENT_SECRET"),
         naver_search_api=_get("NAVER_SEARCH_API", "hub"),
