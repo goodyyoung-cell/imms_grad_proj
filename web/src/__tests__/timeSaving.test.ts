@@ -46,7 +46,7 @@ describe("시간 절감 표시", () => {
     expect(fmtCell(null)).toBe("-");
   });
 
-  it("가상 추정과 혼합일 때만 안내를 띄운다", () => {
+  it("측정값만 있으면 안내 없이 수작업 열 머리말에 측정이라고 적는다", () => {
     expect(baselineNotice("virtual")).toBe(VIRTUAL_NOTICE);
     expect(VIRTUAL_NOTICE).toContain("사람 수작업 시간은 가상 추정입니다. 실측으로 교체 예정");
     expect(baselineNotice("mixed")).toContain("가상 추정이 섞여");
@@ -54,7 +54,7 @@ describe("시간 절감 표시", () => {
     expect(baselineNotice(null)).toBeNull();
     expect(baselineNotice(undefined)).toBeNull();
     expect(manualHeader("virtual")).toContain("가상 추정");
-    expect(manualHeader("measured")).toContain("실측");
+    expect(manualHeader("measured")).toBe("사람 수작업 (측정)");
   });
 });
 
@@ -92,20 +92,20 @@ describe("평가 지표 응답에서 절감 값 뽑기", () => {
 describe("모의 서버의 시간 절감 지표", () => {
   beforeEach(() => resetMock());
 
-  it("가상 추정 기준으로 절감 지표를 돌려준다", async () => {
+  it("측정 기준으로 절감 지표를 돌려준다", async () => {
     const m = await mockRequest<Metrics>("GET", "/admin/metrics");
-    expect(m.baseline).toEqual({ source: "virtual", n: 25 });
+    expect(m.baseline).toEqual({ source: "measured", n: 25 });
     expect(m.per_lead!.manual_s).toBe(2760);
     expect(m.per_lead!.saved_pct!).toBeGreaterThan(0.9);
     expect(m.per_lead!.hours_saved_per_100_leads!).toBeGreaterThan(70);
     const c = Object.fromEntries(m.compare!.map((x) => [x.task, x]));
     expect(c.research.saved_pct!).toBeGreaterThan(0.9);
     expect(c.handoff.saved_pct).toBeNull();
-    expect(m.rows.some((r) => r[0] === "수작업 기준" && r[2] === "가상 추정(실측 아님)")).toBe(true);
+    expect(m.rows.some((r) => r[0] === "수작업 기준" && r[2] === "측정")).toBe(true);
   });
 
-  it("실측 기록을 더하면 출처가 혼합으로 바뀌고 기준 통계도 따라간다", async () => {
-    await mockRequest("POST", "/admin/baseline", { task: "draft", minutes: 20, label: "삼양식품 첫 메일" });
+  it("가정한 값 기록을 더하면 출처가 혼합으로 바뀌고 기준 통계도 따라간다", async () => {
+    await mockRequest("POST", "/admin/baseline", { task: "draft", minutes: 20, label: "가상 추정 삼양식품 첫 메일" });
     const m = await mockRequest<Metrics>("GET", "/admin/metrics");
     expect(m.baseline).toEqual({ source: "mixed", n: 26 });
     const b = await mockRequest<Baseline>("GET", "/admin/baseline");

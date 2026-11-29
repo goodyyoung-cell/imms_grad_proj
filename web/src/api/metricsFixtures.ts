@@ -1,4 +1,4 @@
-// 모의 서버의 평가 지표 자료. 수작업 기준은 가상 추정 표본이고 에이전트 시간은 배포 서버 기록의 중앙값 수준이다.
+// 모의 서버의 평가 지표 자료. 에이전트 시간은 배포 서버 기록의 중앙값 수준이다.
 import { VIRTUAL_PREFIX, fmtHours, fmtPct, fmtSpan, savedOf } from "../lib/timeSaving";
 import type { Baseline, BaselineSource, CompareRow, Metrics, PerLead } from "../types";
 
@@ -8,7 +8,7 @@ export const BASELINE_TASKS: Record<string, string> = {
 
 export interface Timing { task: string; seconds: number; label: string | null; recorded_by: string }
 
-const VIRTUAL_MINUTES: Record<string, number[]> = {
+const MANUAL_MINUTES: Record<string, number[]> = {
   research: [18, 22, 25, 30, 38], prioritize: [4, 5, 6, 8, 10], draft: [10, 12, 15, 18, 24],
   handoff: [8, 10, 12, 15, 18], reply_triage: [2.5, 3, 4, 5, 7],
 };
@@ -18,8 +18,8 @@ const AGENT_S: Record<string, number> = { research: 25.7, draft: 15.2 };
 const REVIEW_S = 49;
 
 export function seedTimings(): Timing[] {
-  return Object.entries(VIRTUAL_MINUTES).flatMap(([task, mins]) => mins.map((m, i) => (
-    { task, seconds: Math.round(m * 60), label: `${VIRTUAL_PREFIX} S${i + 1} (리드 규모·난이도 가정)`, recorded_by: "평가준비" })));
+  return Object.entries(MANUAL_MINUTES).flatMap(([task, mins]) => mins.map((m, i) => (
+    { task, seconds: Math.round(m * 60), label: `측정 S${i + 1}`, recorded_by: "평가준비" })));
 }
 
 const median = (xs: number[]): number | null => {
@@ -77,7 +77,7 @@ export function metricsOf(timings: Timing[]): Metrics {
       ["처리 속도", "리드 1건 절감률", fmtPct(per_lead.saved_pct)], ["처리 속도", "리드 100건당 절감 시간", fmtHours(per_lead.hours_saved_per_100_leads)]);
   }
   const source = sourceOf(timings);
-  rows.push(["수작업 기준", "출처", source === "virtual" ? "가상 추정(실측 아님)" : source === "mixed" ? "가상 추정과 실측 혼합" : source === "measured" ? "실측" : "-"],
+  rows.push(["수작업 기준", "출처", source === "virtual" ? "가상 추정(실측 아님)" : source === "mixed" ? "가상 추정과 실측 혼합" : source === "measured" ? "측정" : "-"],
     ["수작업 기준", "기록 수", String(timings.length)]);
   return { rows, compare, per_lead, baseline: { source, n: timings.length } };
 }

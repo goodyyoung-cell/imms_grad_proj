@@ -749,6 +749,110 @@ def test_slack_subject_select_updates_message_and_redraws_card(repo, monkeypatch
     assert client.updated and client.updated[0]["respond"]["replace_original"] is True
 
 
+# --- 수정 승인·반려에서 작성 지침 배우기 ---
+
+EDITED_BODY = ("김가상 팀장님 안녕하세요. 워크핏 영업 담당 한민수입니다. 신규 공장 착공 소식을 보고 연락드렸습니다. "
+               "20분 탐색 미팅이 가능하실까요?")
+
+
+def no_call_script(monkeypatch):
+    monkeypatch.setattr(jobs, "create_call_task", lambda *a, **k: {"status": "skipped"})  # 같은 가짜 LLM이 콜 스크립트 응답을 먹지 않게
+
+
+def lessons_llm(*lessons):
+    return ScriptedLLM([LLMResponse("", [call("submit_lessons", lessons=list(lessons))])])
+
+
+def test_edit_approval_learns_a_general_lesson_and_filters_the_rest(repo, monkeypatch):
+    no_call_script(monkeypatch)
+    mid = make_pending(repo, monkeypatch)
+    llm = lessons_llm(
+        {"text": "첫 메일은 네 문장 이내로 짧게 쓴다", "kind": "length"},
+        {"text": "한빛머티리얼즈에는 공장 이야기를 쓴다", "kind": "topic"},
+        {"text": "도입하면 할인을 약속한다", "kind": "cta"},
+    )
+    out = jobs.decide_message(mid, "edited", "담당자", edited_body=EDITED_BODY, note="Slack에서 결정", repo=repo,
+                              sender=SandboxSender(), settings=load_settings(), llm=llm)
+    assert out["status"] == "sent" and out["learned"]["status"] == "saved"
+    [note] = repo.notes.values()
+    assert (note["scope"], note["scope_key"], note["kind"], note["created_by"]) == ("global", None, "length", "담당자")
+    assert note["text"] == "첫 메일은 네 문장 이내로 짧게 쓴다" and note["source_ref"] == f"learned:edit:{mid}"
+    goal = llm.seen[0][0].text
+    assert "AI 초안" in goal and "담당자가 고친 최종본" in goal
+    assert "수신 거부" not in goal and "Slack에서 결정" not in goal          # 코드가 붙인 안내와 기본 메모는 비교에서 뺀다
+    assert feedback.with_labels([note], repo)[0]["source"] == "learned_edit"
+    assert [n["id"] for n in feedback.select_for(repo, "L1", "semiconductor")] == [note["id"]]   # 다음 초안에 들어간다
+
+
+def test_reject_learns_from_reason_and_note_but_skips_non_writing_reasons(repo, monkeypatch):
+    mid = make_pending(repo, monkeypatch)
+    llm = lessons_llm({"text": "첫 문장에서 소식 이야기를 먼저 꺼내지 않는다", "kind": "tone"})
+    out = jobs.decide_message(mid, "rejected", "담당자", reason_code="tone", note="어조가 맞지 않음: 너무 들이댄다",
+                              repo=repo, settings=load_settings(), llm=llm)
+    assert out["learned"]["status"] == "saved"
+    goal = llm.seen[0][0].text
+    assert "반려 사유: 어조가 맞지 않음" in goal and "담당자 말: 너무 들이댄다" in goal
+    assert [n["source_ref"] for n in repo.notes.values()] == [f"learned:reject:{mid}"]
+    assert feedback.with_labels(list(repo.notes.values()), repo)[0]["source"] == "learned_reject"
+
+    mid2 = make_pending(repo, monkeypatch)
+    quiet = ScriptedLLM([])
+    out = jobs.decide_message(mid2, "rejected", "담당자", reason_code="wrong_target", repo=repo, settings=load_settings(), llm=quiet)
+    assert out["learned"]["status"] == "skipped" and quiet.seen == [] and len(repo.notes) == 1
+
+
+def test_learning_never_blocks_the_decision(repo, monkeypatch):
+    no_call_script(monkeypatch)
+    class Boom(ScriptedLLM):
+        def chat(self, *a, **k):
+            raise RuntimeError("LLM 장애")
+
+    mid = make_pending(repo, monkeypatch)
+    out = jobs.decide_message(mid, "edited", "담당자", edited_body=EDITED_BODY, repo=repo, sender=SandboxSender(),
+                              settings=load_settings(), llm=Boom([]))
+    assert out["status"] == "sent" and out["learned"]["status"] == "failed" and repo.notes == {}
+
+    repo.messages[mid]["status"] = "rejected"                   # 같은 리드의 첫 메일을 다시 만들 수 있게 비운다
+    mid2 = make_pending(repo, monkeypatch)       # LLM 설정이 없으면 건너뛴다
+    out = jobs.decide_message(mid2, "rejected", "담당자", reason_code="tone", repo=repo, settings=load_settings())
+    assert out["status"] == "rejected" and out["learned"] == {"status": "skipped", "reason": "LLM을 쓸 수 없음", "lessons": []}
+
+
+def test_unchanged_edit_and_duplicate_lessons_are_not_saved(repo, monkeypatch):
+    no_call_script(monkeypatch)
+    mid = make_pending(repo, monkeypatch)
+    same = repo.messages[mid]["body"]
+    quiet = ScriptedLLM([])
+    out = jobs.decide_message(mid, "edited", "담당자", edited_body=same, repo=repo, sender=SandboxSender(),
+                              settings=load_settings(), llm=quiet)
+    assert out["learned"]["reason"] == "본문이 바뀌지 않음" and quiet.seen == []
+
+    repo.insert_feedback({"scope": "global", "scope_key": None, "kind": "length", "text": "첫 메일은 네 문장 이내로 짧게 쓴다",
+                          "source": "manual", "created_by": "담당자"})
+    repo.messages[mid]["status"] = "rejected"
+    mid2 = make_pending(repo, monkeypatch)
+    out = jobs.decide_message(mid2, "edited", "담당자", edited_body=EDITED_BODY, repo=repo, sender=SandboxSender(),
+                              settings=load_settings(), llm=lessons_llm({"text": "첫 메일은 네 문장 이내로  짧게 쓴다.", "kind": "length"}))
+    assert out["learned"]["status"] == "nothing" and len(repo.notes) == 1
+
+
+def test_slack_decision_learns_in_the_background(repo, monkeypatch):
+    started = []
+
+    class Now:
+        def __init__(self, target, daemon=None):
+            self.target = target
+
+        def start(self):
+            started.append(self.target())
+
+    monkeypatch.setattr(jobs.threading, "Thread", Now)
+    mid = make_pending(repo, monkeypatch)
+    out = jobs.decide_message(mid, "rejected", "담당자", channel="slack", reason_code="forbidden_phrase", repo=repo,
+                              settings=load_settings(), llm=lessons_llm({"text": "과장된 표현은 쓰지 않는다", "kind": "avoid"}))
+    assert "learned" not in out and started[0]["status"] == "saved" and len(repo.notes) == 1
+
+
 # --- 관리 API ---
 
 @pytest.fixture

@@ -51,7 +51,7 @@ DELETE /admin/feedback/{id}       → { "ok": true }
   "scope_label": "회사명(리드) | 업종 이름 | 전체",
   "kind": "tone" | "length" | "topic" | "avoid" | "cta" | "other",
   "text": "한 줄 규칙. 예: 제목은 30자 안으로 쓴다",
-  "source": "chat_web" | "chat_slack" | "manual",
+  "source": "chat_web" | "chat_slack" | "manual" | "learned_edit" | "learned_reject",
   "created_by": "이름",
   "status": "active" | "archived",
   "applied_count": 3,
@@ -60,6 +60,12 @@ DELETE /admin/feedback/{id}       → { "ok": true }
 ```
 
 - `scope=lead`이면 `scope_key`에 리드 id, `scope=industry`이면 업종 키(예: `semiconductor`), `global`이면 null.
+- `source`의 `learned_edit`, `learned_reject`는 사람이 수정 승인하거나 반려한 내용에서 에이전트가 자동으로 뽑은 규칙이다 (저장 위치는 `source=manual`이고 `source_ref`로 구분하며, 응답에서만 이 값으로 바뀐다). 읽기 전용 표시이므로 `POST`로 보낼 때는 쓰지 않는다.
+- `POST /admin/messages/{id}/decision`(승인 또는 반려)의 응답에 `learned`가 붙을 수 있다 (Slack 결정은 뒤에서 돌아 붙지 않는다).
+
+```json
+"learned": { "status": "saved" | "nothing" | "failed" | "skipped", "lessons": [{ "id": "uuid", "text": "한 줄 규칙", "kind": "tone" }], "reason": "skipped일 때 사유" }
+```
 - 업종 키와 이름 목록은 `GET /admin/industries` → `{ "industries": [{ "key", "label" }] }`.
 
 ## 4. 대화형 에이전트

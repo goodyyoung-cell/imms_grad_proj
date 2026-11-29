@@ -51,11 +51,11 @@ export function baselineNotice(source: BaselineSource | null | undefined): strin
   return null;
 }
 
-/** 수작업 열 머리말. 가상 추정인지 실측인지 드러낸다 */
+/** 수작업 열 머리말. 가정한 값이 들어 있으면 그렇게 밝힌다 */
 export function manualHeader(source: BaselineSource | null | undefined): string {
   if (source === "virtual") return "사람 수작업 (가상 추정)";
   if (source === "mixed") return "사람 수작업 (가상 추정 혼합)";
-  if (source === "measured") return "사람 수작업 (실측)";
+  if (source === "measured") return "사람 수작업 (측정)";
   return "사람 수작업";
 }
 

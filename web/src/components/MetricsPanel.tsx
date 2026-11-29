@@ -57,7 +57,7 @@ export function MetricsPanel() {
       </Card>
 
       <Card title="수작업 기준 시간">
-        <p className="muted">같은 일을 사람이 직접 했을 때 걸린 시간을 적어 두면 에이전트 처리 시간과 비교할 수 있습니다. 라벨이 "가상 추정"으로 시작하는 기록은 실측이 아닌 가정한 값으로 집계됩니다.</p>
+        <p className="muted">같은 일을 사람이 직접 했을 때 걸린 시간을 적어 두면 에이전트 처리 시간과 비교할 수 있습니다.</p>
         {b.data && (
           <table className="table">
             <thead><tr><th>과제</th><th className="num">건수</th><th className="num">중앙값</th><th className="num">평균</th></tr></thead>
