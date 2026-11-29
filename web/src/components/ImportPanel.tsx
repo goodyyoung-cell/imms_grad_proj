@@ -32,6 +32,7 @@ export function ImportPanel() {
   return (
     <Card title="리드 올리기">
       <p className="muted">컬럼 이름은 달라도 됩니다. 이름·이메일·회사명 같은 열을 자동으로 찾아 맞춥니다. 같은 회사·사람은 합칩니다.</p>
+      <p className="muted small">유입경로 열에는 데모 요청, 웹 문의, 세미나, 명함, 조사 대상 목록 중 하나를 적습니다. 데모 요청, 웹 문의, 세미나는 상대가 먼저 연락한 리드이고, 조사 대상 목록과 명함은 먼저 연락하는 리드라서 첫 메일의 인사말이 다릅니다. 알 수 없는 값은 기타로 저장합니다.</p>
       <div className="form-grid">
         <label>CSV 또는 엑셀 파일
           <input ref={fileRef} type="file" accept=".csv,.xlsx,.xls,.tsv" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); }} />

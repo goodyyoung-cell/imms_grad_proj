@@ -187,7 +187,7 @@ export function DesignB() {
   return (
     <div className="shell-b" data-design="b">
       <header className="b-top">
-        <div className="brand"><span className="brand-mark" aria-hidden>S</span>SDR 에이전트 관제</div>
+        <div className="brand"><span className="brand-mark" aria-hidden>W</span>워크핏 영업 AI 에이전트 관제</div>
         <nav>
           <NavLink to="/b" end>관제</NavLink>
           <NavLink to="/b/replies">답장함</NavLink>

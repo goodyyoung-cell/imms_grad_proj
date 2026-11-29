@@ -1,7 +1,8 @@
-"""웹사이트에 게재하는 데모 신청 폼 (가상 회사 노바웍스).
+"""웹사이트에 게재하는 도입 상담 신청 폼 (가상 회사 주식회사 워크핏).
 
 실제 회사 웹사이트에서는 이 폼을 그대로 쓰거나, 같은 필드를 /form/submit 으로 보내면 된다.
 외부 폼 서비스(구글 폼, Tally 등)는 서버에서 /webhooks/lead 로 JSON을 보낸다 (JOB_TOKEN 필요).
+이 폼으로 들어온 리드는 고객이 직접 요청한 인바운드(demo_request, web_inquiry)로만 저장한다.
 
 공개 경로라 다음으로 막는다
 - 개인정보 수집·이용 및 AI 활용 고지 동의 필수 (동의 시각을 consent_at에 저장)
@@ -50,10 +51,10 @@ button{font:inherit;font-weight:700;background:var(--accent);color:var(--accent-
 """
 
 FORM_HTML = """<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>노바데스크 데모 신청</title><style>{style}</style></head><body><main>
-<div class="brand">노바웍스 · 노바데스크</div>
-<h1>데모 신청</h1>
-<p class="lead">고객 문의 응대를 줄이는 AI 헬프데스크. 남겨 주시면 담당자가 연락드립니다.<br>(연구용 가상 회사입니다)</p>
+<title>워크핏 도입 상담 신청</title><style>{style}</style></head><body><main>
+<div class="brand">주식회사 워크핏 · 워크핏</div>
+<h1>도입 상담 신청</h1>
+<p class="lead">흩어진 인사정보·근태·평가 데이터를 연결하는 통합 HR SaaS. 남겨 주시면 담당자가 연락드립니다.<br>(연구용 가상 회사입니다)</p>
 {error}
 <form method="post" action="/form/submit">
   <div class="row">
@@ -66,8 +67,8 @@ FORM_HTML = """<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta 
     <label for="company_domain"><b>회사 홈페이지 <span>선택</span></b><input id="company_domain" name="company_domain" maxlength="120" placeholder="example.co.kr"></label>
   </div>
   <label for="source">문의 유형<select id="source" name="source">
-    <option value="demo_request">데모 요청</option><option value="web_inquiry">일반 문의</option></select></label>
-  <label for="notes"><b>문의 내용 <span>선택 · 상담 인원, 월 문의량, 쓰는 채널 등을 적어 주시면 도움이 됩니다</span></b>
+    <option value="demo_request">도입 상담 요청</option><option value="web_inquiry">일반 문의</option></select></label>
+  <label for="notes"><b>문의 내용 <span>선택 · 검토 중인 인사 업무, 현재 쓰는 시스템, 대상 인원 등을 적어 주시면 도움이 됩니다</span></b>
     <textarea id="notes" name="notes" rows="4" maxlength="2000"></textarea></label>
   <div class="hp" aria-hidden="true"><label for="website">웹사이트<input id="website" name="website" tabindex="-1" autocomplete="off"></label></div>
   <label class="consent" for="consent"><input id="consent" name="consent" type="checkbox" value="yes" required>
@@ -79,7 +80,7 @@ FORM_HTML = """<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta 
 
 DONE_HTML = """<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>신청 완료</title><style>{style}</style></head><body><main>
-<div class="brand">노바웍스 · 노바데스크</div><h1>신청해 주셔서 감사합니다</h1>
+<div class="brand">주식회사 워크핏 · 워크핏</div><h1>신청해 주셔서 감사합니다</h1>
 <p class="lead">영업일 기준 하루 안에 담당자가 연락드립니다.</p></main></body></html>"""
 
 

@@ -3,7 +3,7 @@ import { api } from "../api/client";
 import { invalidate, useAction, useQuery } from "../api/hooks";
 import { kstDateTime } from "../lib/format";
 import { nextAction } from "../lib/nextAction";
-import { MESSAGE_STATUS, OUTCOME, REPLY_CLASS, SOURCE } from "../lib/labels";
+import { MESSAGE_STATUS, OUTCOME, REPLY_CLASS, SOURCE, isInboundSource } from "../lib/labels";
 import { useToast } from "../toast";
 import type { Handoff, LeadDetail } from "../types";
 import { ApprovalPanel } from "./ApprovalPanel";
@@ -75,7 +75,7 @@ export function LeadDetailView({ leadId }: { leadId: string }) {
         <div>
           <h2>{l.company_name}</h2>
           <p className="muted">{l.name} · {l.title} · {l.email}{l.phone ? ` · ${l.phone}` : ""}</p>
-          <p className="muted small">{SOURCE[l.source] ?? l.source} · 유입 {kstDateTime(l.inbound_at)}{l.notes ? ` · ${l.notes}` : ""}</p>
+          <p className="muted small">{SOURCE[l.source] ?? l.source}{l.inbound_at ? ` · ${isInboundSource(l.source) ? "유입" : "등록"} ${kstDateTime(l.inbound_at)}` : ""}{l.notes ? ` · ${l.notes}` : ""}</p>
         </div>
         <div className="lead-head-side"><StatusBadge status={l.status} /><Score value={d.score?.score} tags={d.score?.tags} /></div>
       </header>

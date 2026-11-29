@@ -98,6 +98,11 @@ class Repo:
             row["subject_choice"] = draft.get("subject_choice", "general")
         if draft.get("hook"):
             row["hook"] = draft["hook"]
+        # 가설과 소식 반영 제목 생략 사유도 있을 때만 보낸다 (20261129000100_draft_hypotheses.sql)
+        if draft.get("hypotheses"):
+            row["hypotheses"] = draft["hypotheses"]
+        if draft.get("subject_hook_omitted_reason"):
+            row["subject_hook_omitted_reason"] = draft["subject_hook_omitted_reason"]
         return self.c.table("messages").insert(row).execute().data[0]
 
     def find_message_by_slack_ts(self, channel: str, ts: str) -> dict | None:

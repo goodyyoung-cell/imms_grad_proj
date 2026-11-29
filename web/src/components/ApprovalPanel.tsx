@@ -9,7 +9,7 @@ import { MESSAGE_STATUS, REASON_CODES } from "../lib/labels";
 import { selectSubjectOption, subjectChoiceOf, subjectOptionsOf } from "../lib/subject";
 import { useToast } from "../toast";
 import type { Message, SubjectChoice, SubjectOption } from "../types";
-import { FeedbackAppliedList, HookBox, RevisionViewer, SubjectPicker } from "./DraftMeta";
+import { FeedbackAppliedList, HookBox, HypothesesBox, RevisionViewer, SubjectPicker } from "./DraftMeta";
 import { Evidence, ScoreBreakdown } from "./Evidence";
 import { AiMark, Badge, ErrorBox, Loading, Score } from "./ui";
 
@@ -124,8 +124,9 @@ export function ApprovalPanel({ message, onDecided, shortcuts = false }: Props) 
 
       <div className="approval-grid">
         <div className="approval-mail">
-          <SubjectPicker options={subjectOptionsOf(message)} choice={choice} disabled={!pending || subjectBusy} error={subjectError} onSelect={chooseSubject} />
+          <SubjectPicker options={subjectOptionsOf(message)} choice={choice} disabled={!pending || subjectBusy} error={subjectError} omittedReason={message.subject_hook_omitted_reason} onSelect={chooseSubject} />
           {message.hook && <HookBox hook={message.hook} />}
+          <HypothesesBox items={message.hypotheses} />
           <div className="mail">
             <div className="mail-subject">{subject}</div>
             {editing ? (

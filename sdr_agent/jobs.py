@@ -72,7 +72,8 @@ def _approval_data(lead: dict[str, Any], msg: dict[str, Any], score: dict | None
             "score": (score or {}).get("score"), "tags": (score or {}).get("tags") or [],
             "customer_reply": customer_reply, "no_consent": not lead.get("consent_at"),
             "subject_options": msg.get("subject_options") or [], "subject_choice": msg.get("subject_choice") or "general",
-            "hook": msg.get("hook"),
+            "hook": msg.get("hook"), "hypotheses": msg.get("hypotheses") or [],
+            "subject_hook_omitted_reason": msg.get("subject_hook_omitted_reason"),
             "feedback_count": sum(1 for c in (msg.get("citations") or []) if c.get("type") == "feedback")}
 
 
@@ -455,9 +456,13 @@ def rewrite_message(
     fields: dict[str, Any] = {"revisions": _with_revision(msg, by, instruction.strip())}
     if part in ("all", "body"):
         fields.update(body=body, hook=draft.get("hook"), citations=draft["citations"])
+        if draft.get("hypotheses") or msg.get("hypotheses"):
+            fields["hypotheses"] = draft.get("hypotheses") or []
     if part in ("all", "subject"):
         fields.update(subject=subject, subject_options=finalize_options(draft["subject_options"], s),
                       subject_choice="general")
+        if draft.get("subject_hook_omitted_reason") or msg.get("subject_hook_omitted_reason"):
+            fields["subject_hook_omitted_reason"] = draft.get("subject_hook_omitted_reason")
     out = repo.update_message(message_id, fields)
     feedback_mod.record_applied(repo, [c["id"] for c in draft["citations"] if c.get("type") == "feedback"])
     refresh_approval_card(message_id, repo=repo, settings=s, client=client)
@@ -653,7 +658,7 @@ def handoff_lead(
 
 KST = timezone(timedelta(hours=9))
 CALL_OUTCOMES = {
-    "interested": "handoff",        # 미팅·데모 의사 → 인계
+    "interested": "handoff",        # 미팅·상담 의사 → 인계
     "not_now": "replied",           # 나중에 → 시점 확인
     "needs_info": "needs_human",    # 자료·답변 필요 → 담당자 확인
     "wrong_contact": "needs_human", # 담당자 아님 → 담당자 확인

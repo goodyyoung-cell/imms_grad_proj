@@ -14,21 +14,30 @@ export function detectIntent(text: string): ChatIntent {
   return "help";
 }
 
-/** 제목을 더 짧게. 말머리, 군더더기 어미를 떼고 28자 안으로 줄인다 */
+/** 제목을 더 짧게. 말머리, 군더더기 어미를 떼고 28자 안으로 줄인다. 제목 규칙이라 "도와드립니다"는 남긴다 */
 export function shortenSubject(subject: string): string {
-  let s = subject
+  const src = subject.trim();
+  let s = src
     .replace(/^\s*\[[^\]]*\]\s*/, "")
     .replace(/\s*관련(하여)?\s*/g, " ")
-    .replace(/\s*(안내|소개|공유|말씀)?\s*드립니다\s*$/, "")
+    .replace(/\s*(안내|소개|공유|말씀)\s*드립니다\s*$/, "")
     .replace(/\s*(건|회신)\s*$/, "")
     .replace(/\s+/g, " ")
     .trim();
+  if (s === src) s = s.replace(/\s*(을|를|으로|로)\s*(도와\s?드립니다)$/, " $2");
   if (s.length > 28) {
-    const cut = s.slice(0, 28);
-    const at = cut.lastIndexOf(" ");
-    s = (at > 12 ? cut.slice(0, at) : cut).trim();
+    const words = s.split(" ");
+    const tail = /도와\s?드|도움/.test(words[words.length - 1]) ? words.pop()! : "";
+    const room = 28 - (tail ? tail.length + 1 : 0);
+    let head = words.join(" ");
+    if (head.length > room) {
+      const cut = head.slice(0, room);
+      const at = cut.lastIndexOf(" ");
+      head = (at > 6 ? cut.slice(0, at) : cut).trim();
+    }
+    s = [head, tail].filter(Boolean).join(" ");
   }
-  return s && s !== subject.trim() ? s : `${subject.trim()} 안내`;
+  return s && s !== src ? s : `${src} 안내`;
 }
 
 /** 사용자가 한 말에서 한 줄 규칙을 뽑는다. 예: "이 고객은 앞으로 가격 이야기를 빼줘" -> "가격 이야기를 뺀다." */

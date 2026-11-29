@@ -165,11 +165,17 @@ def approval_blocks(data: dict, message_id: str, base_url: str | None) -> list[d
             select["initial_option"] = picked
         blocks.append({"type": "section", "text": _mrkdwn("*제목 후보* (기본은 일반 제목)"), "accessory": select})
     if data.get("hook"):
-        label = {"company": "회사 소식", "industry": "업종 이슈", "inquiry": "문의 사유"}.get(data["hook"].get("type"), "소재")
+        label = {"company": "회사 소식", "industry": "업종 이슈", "inquiry": "문의 사유", "role": "담당 업무"}.get(
+            data["hook"].get("type"), "소재")
         extra = f"  |  반영한 피드백 {data['feedback_count']}건" if data.get("feedback_count") else ""
         blocks.append({"type": "context", "elements": [_mrkdwn(f"*소재* {label}: {_trunc(data['hook'].get('summary'), 200)}{extra}")]})
     elif data.get("feedback_count"):
         blocks.append({"type": "context", "elements": [_mrkdwn(f"반영한 피드백 {data['feedback_count']}건")]})
+    if data.get("hypotheses"):
+        lines = "\n".join(f"- {_trunc(h, 160)}" for h in data["hypotheses"][:3])
+        blocks.append({"type": "context", "elements": [_mrkdwn(f"*가설 (사실 아님, 확인 필요)*\n{lines}")]})
+    if data.get("subject_hook_omitted_reason"):
+        blocks.append({"type": "context", "elements": [_mrkdwn(_trunc(data["subject_hook_omitted_reason"], 200))]})
     if data.get("no_consent"):
         blocks.append({"type": "context", "elements": [_mrkdwn("이 리드는 수신 동의 기록이 없습니다. 실제 발송 단계에서는 보내지 않습니다")]})
     blocks.append({"type": "context", "elements": [_mrkdwn("고객에게 나가기 전에 사람이 확인합니다. 승인하면 발송합니다")]})

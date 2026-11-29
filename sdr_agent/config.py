@@ -60,7 +60,7 @@ class Settings:
     admin_web_url: str | None = None         # 관리 웹(React) 주소. 알림의 딥링크 기준. 끝에 / 없음
     reminder_hours: int = 4
     public_base_url: str | None = None       # 이 백엔드의 공개 주소. 메일 하단 수신 거부 링크에만 쓴다 (Cloud Run 주소)
-    sender_name: str | None = "노바웍스"      # 메일 하단에 밝히는 전송자 명칭 (정보통신망법 제50조 제4항)
+    sender_name: str | None = "주식회사 워크핏(가상)"  # 메일 하단에 밝히는 전송자 명칭 (정보통신망법 제50조 제4항)
     sender_contact: str | None = None        # 전송자 연락처 (전화·주소·회신 가능한 이메일)
     max_sends_per_day: int = 50              # 하루 발송 상한. 사고가 났을 때 피해를 줄인다 (0이면 제한 없음)
     ad_prefix: bool = False                  # True면 제목 앞에 (광고)를 붙인다. 기본은 끔 (팀 결정: 이 시험 범위에서는 쓰지 않음)
@@ -104,7 +104,7 @@ def load_settings() -> Settings:
         admin_web_url=(_get("ADMIN_WEB_URL") or "").rstrip("/") or None,
         reminder_hours=int(_get("REMINDER_HOURS", "4")),
         public_base_url=(_get("PUBLIC_BASE_URL") or "").rstrip("/") or None,
-        sender_name=_get("SENDER_NAME", "노바웍스"),
+        sender_name=_get("SENDER_NAME", "주식회사 워크핏(가상)"),
         sender_contact=_get("SENDER_CONTACT"),
         max_sends_per_day=int(_get("MAX_SENDS_PER_DAY", "50")),
         require_consent_to_send=_get("REQUIRE_CONSENT_TO_SEND", "false").lower() in ("1", "true", "yes"),

@@ -26,7 +26,7 @@ export function Login() {
   return (
     <main className="login-page">
       <form className="login-card" onSubmit={submit}>
-        <h1>SDR 에이전트 관리</h1>
+        <h1>워크핏 영업 AI 에이전트 관리</h1>
         <p className="muted">에이전트가 준비한 메일과 전화를 확인하고 승인하는 화면입니다. 승인·통화 기록에는 아래 이름이 남습니다.</p>
         <label>이름<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" maxLength={30} required autoFocus /></label>
         <label>비밀번호<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" required /></label>

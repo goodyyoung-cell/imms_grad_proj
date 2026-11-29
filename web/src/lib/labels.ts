@@ -8,7 +8,7 @@ export const LEAD_STATUS: Record<LeadStatus, { label: string; hint: string; tone
   contacted: { label: "연락함", hint: "메일 발송됨", tone: "green" },
   replied: { label: "답장 받음", hint: "나중에 연락 등", tone: "green" },
   needs_human: { label: "사람 확인 필요", hint: "애매함·반려·수신 거부 의심", tone: "red" },
-  handed_off: { label: "인계 완료", hint: "인간 SDR에게 전달", tone: "violet" },
+  handed_off: { label: "인계 완료", hint: "영업 담당자에게 전달", tone: "violet" },
   unsubscribed: { label: "수신 거부", hint: "모든 연락 중단", tone: "gray" },
 };
 
@@ -46,8 +46,13 @@ export const SOURCE: Record<string, string> = {
   web_inquiry: "웹 문의",
   seminar: "세미나",
   business_card: "명함",
+  target_list: "조사 대상 목록",
   other: "기타",
 };
+
+/** 상대가 먼저 연락한 경로. 나머지(조사 대상 목록, 명함, 기타)는 먼저 연락하는 아웃바운드다 */
+export const INBOUND_SOURCES: readonly string[] = ["demo_request", "web_inquiry", "seminar"];
+export const isInboundSource = (source: string | null | undefined): boolean => INBOUND_SOURCES.includes(source ?? "");
 
 export const OUTCOME: Record<Outcome, { label: string; next: string; tone: Tone }> = {
   interested: { label: "관심 있음", next: "인계 요약이 만들어집니다", tone: "green" },
@@ -90,7 +95,8 @@ export const FACT_FIELD: Record<string, string> = {
   recent_news: "최근 소식",
   products: "제품·서비스",
   customers: "고객·거래처",
-  employees: "임직원",
+  employees: "직원 수",
+  hr_signal: "인사 관련 신호",
   talking_point: "대화 소재",
 };
 
@@ -109,6 +115,7 @@ export const SCORE_PART: Record<string, string> = {
   signal: "구매 신호",
   source: "유입 경로",
   elapsed: "경과 일수",
+  role: "담당 역할",
 };
 
 export const KB_DOC: Record<string, string> = {
@@ -117,7 +124,9 @@ export const KB_DOC: Record<string, string> = {
   "03_faq": "자주 묻는 질문",
   "04_objections": "반대 의견 응대",
   "05_compliance": "운영 원칙",
+  "05_security": "보안",
   "06_cases": "고객 사례(가상)",
+  "07_value_scenarios": "도와드리는 일",
 };
 
 export function kbLabel(id: string): string {
@@ -136,6 +145,7 @@ export const HOOK_TYPE: Record<HookType, string> = {
   company: "회사 소식",
   industry: "업종 이슈",
   inquiry: "문의 사유",
+  role: "담당 업무",
 };
 
 export const FEEDBACK_KIND: Record<FeedbackKind, string> = {

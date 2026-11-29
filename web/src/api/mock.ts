@@ -1,13 +1,14 @@
 // 백엔드 없이 화면을 시험하고 시연하기 위한 모의 서버. `?mock=1`로 켠다.
 // 데이터는 실제 배포 서버의 응답 일부(회사는 상장사, 담당자·이메일은 가상)에 가상 상태 몇 건을 더한 것이다.
 import type {
-  Approval, ChatAction, ChatContext, ChatReply, ChatSession, ChatTurn, FeedbackInput, FeedbackNote, FeedbackPatch, FeedbackScope, KbDoc, ReplyRow, SystemStatus,
+  Approval, ChatAction, ChatContext, ChatReply, ChatSession, ChatTurn, FeedbackInput, FeedbackNote, FeedbackPatch, FeedbackScope, KbDoc, ReplyRow, SubjectOption, SystemStatus,
   CallOutcomeInput, CallTask, DecisionInput, Handoff, LeadDetail, LeadStatus, Message, Reply, ReplyClass,
   Run, RunDetail, Summary,
 } from "../types";
 import fixtures from "./fixtures.json";
 import { ApiError } from "./errors";
-import { INDUSTRIES, SEED_NOTES, decorateMessages } from "./chatFixtures";
+import { INDUSTRIES, OMIT_NO_HR_NEWS, SEED_NOTES, decorateMessages } from "./chatFixtures";
+import { isInboundSource, SOURCE_TYPE } from "../lib/labels";
 import { BASELINE_TASKS, baselineOf, metricsOf, seedTimings, type Timing } from "./metricsFixtures";
 import { detectIntent, inferKind, inferScope, ruleFromText, shortenSubject } from "./mockChat";
 
@@ -102,6 +103,34 @@ function detailOf(id: string): LeadDetail {
 const allMessages = () => Object.values(db.details).flatMap((d) => d.messages);
 const allCalls = () => Object.values(db.details).flatMap((d) => d.calls);
 
+const MAIL_FOOT = "\n\n---\n이 메일은 AI의 도움을 받아 작성되었고, 워크핏 담당자가 검토한 뒤 발송했습니다.\n더 이상 연락을 원하지 않으시면 이 메일에 \"수신 거부\"라고 답장해 주세요. 즉시 발송을 중단합니다.";
+const THANKS: Record<string, string> = {
+  demo_request: "워크핏 데모를 요청해 주셔서 감사합니다.", web_inquiry: "웹으로 문의해 주셔서 감사합니다.", seminar: "세미나에 참석해 주셔서 감사합니다.",
+};
+
+/** 인바운드만 감사 인사로 열고, 아웃바운드는 날짜와 출처가 있는 HR 소식이나 담당 업무와의 관련성으로 연다. HR 소식이 없으면 소식 반영 제목은 만들지 않는다 */
+function mockDraft(lead: LeadDetail["lead"], facts: LeadDetail["facts"]): Pick<Message, "subject" | "body" | "citations" | "subject_options" | "subject_choice" | "hook" | "hypotheses" | "subject_hook_omitted_reason"> {
+  const hr = facts.find((f) => f.field === "hr_signal");
+  const news = hr?.value.split(". ")[0].replace(/\.$/, "");
+  const opening = isInboundSource(lead.source)
+    ? (THANKS[lead.source] ?? "문의해 주셔서 감사합니다.")
+    : news ? `${lead.company_name}의 관련 소식(${news})을 확인해 연락드렸습니다.` : `${lead.title} 업무와 관련된 인사 운영 과제를 도와드릴 수 있을지 여쭙고 싶어 연락드렸습니다.`;
+  const body = [`안녕하세요, ${lead.company_name} ${lead.name} ${lead.title}님. 워크핏 영업 AI 에이전트입니다.`, opening,
+    "워크핏은 흩어진 인사정보와 근태·평가 데이터를 연결해 인사팀의 반복 업무를 줄이도록 돕는 통합 HR SaaS입니다. 기존에 쓰시는 인사 시스템은 그대로 두고 필요한 기능부터 검토하는 방식도 가능합니다.",
+    "현재 인사정보, 근태, 평가는 어떤 시스템으로 운영하고 계신가요? 괜찮으시다면 20분 정도 현재 운영 방식을 듣고 적용 가능한 범위를 안내드리고 싶습니다.",
+  ].join("\n") + "\n\n워크핏 영업 AI 에이전트 드림" + MAIL_FOOT;
+  const general = "인사 운영의 반복 업무를 줄이도록 도와드립니다";
+  const options: SubjectOption[] = [{ id: "general", label: "일반 제목", subject: general }, { id: "company", label: "회사명 포함", subject: `${lead.company_name} ${general}` }];
+  if (hr) options.push({ id: "hook", label: "소식 반영", subject: "최근 소식에 맞춰 인사 운영을 도와드립니다" });
+  return {
+    subject: general, body, subject_options: options, subject_choice: "general",
+    citations: [...(hr ? [{ id: hr.id, type: "fact" as const }] : []), { id: "01_product#한 줄 소개", type: "kb" }, { id: "01_product#도입 범위", type: "kb" }],
+    hook: hr ? { type: "company", summary: `${news}. 인사 관련 소식으로 분류했습니다.`, source_url: hr.source_url, source_title: SOURCE_TYPE[hr.source_type] ?? hr.source_type } : null,
+    hypotheses: hr ? ["공개 소식만으로는 실제 인사 운영 상황을 알 수 없어, 관련 과제가 있는지 먼저 확인해야 합니다."] : undefined,
+    subject_hook_omitted_reason: hr ? null : OMIT_NO_HR_NEWS,
+  };
+}
+
 function render(script: CallTask["script"], lead: { company_name: string; name: string | null; title: string | null; phone?: string | null }) {
   const L: string[] = [`[콜 팔로업] ${lead.company_name} · ${lead.name ?? ""} (${lead.title ?? ""})`, `전화: ${lead.phone ?? "-"}`, "",
     "■ 시작 전", `- ${script.compliance.permission}`, "", "■ 첫 마디", script.opening, "", "■ 이야기할 것"];
@@ -118,8 +147,11 @@ function makeCall(msg: Message): CallTask {
   const script = structuredClone(template?.script ?? ({} as CallTask["script"]));
   script.notices = [];
   script.phone = lead.phone ?? undefined;
-  script.opening = `안녕하세요, ${lead.name} ${lead.title}님. 노바웍스 노바데스크 담당자 ○○○입니다. 어제 '${msg.subject}' 제목으로 메일을 드렸는데, 잘 받으셨는지 확인차 연락드렸습니다.`;
-  script.voicemail = `안녕하세요, ${lead.name} ${lead.title}님. 노바웍스 노바데스크 담당자입니다. 보내 드린 메일 관련해서 연락드렸습니다. 편하실 때 메일을 확인해 주시면 감사하겠습니다.`;
+  script.opening = `안녕하세요, ${lead.name} ${lead.title}님. 워크핏 담당자 ○○○입니다. 어제 워크핏 영업 AI 에이전트가 '${msg.subject}' 제목으로 메일을 드렸는데, 잘 받으셨는지 확인차 연락드렸습니다.`;
+  script.voicemail = `안녕하세요, ${lead.name} ${lead.title}님. 워크핏 담당자입니다. 보내 드린 메일 관련해서 연락드렸습니다. 편하실 때 메일을 확인해 주시면 감사하겠습니다.`;
+  script.email_summary = `어제 '${msg.subject}' 제목으로 메일을 보냈습니다. 메일 본문은 승인 이력에서 확인할 수 있습니다.`;
+  script.talking_points = [{ text: "어제 보내 드린 메일, 혹시 보셨을까요?" }, ...(script.talking_points ?? []).filter((t) => t.kb_ids?.length)];
+  if (script.compelling_questions?.[0]) script.compelling_questions[0] = { ...script.compelling_questions[0], question: "보내 드린 메일에서 가장 관심이 가신 부분이 있을까요? 어떤 계기로 인사 업무를 살펴보고 계신지도 여쭤봐도 될까요?" };
   const call: CallTask = {
     id: uid("call"), lead_id: msg.lead_id, message_id: msg.id, run_id: null, script, script_text: "", status: "pending",
     due_at: new Date(Date.now() + 3600_000).toISOString(), outcome: null, outcome_notes: null, called_by: null, called_at: null,
@@ -142,9 +174,10 @@ function addRun(leadId: string, workflow: Run["workflow"], text: string): Run {
 
 function classify(text: string): { c: ReplyClass; conf: number } {
   if (/거부|연락.*(말|마)|메일.*(말|마)|수신/.test(text)) return { c: "unsubscribe", conf: 0.95 };
+  if (/다른 (부서|담당)|제 업무가 아|담당자가 아니/.test(text)) return { c: "not_decision_maker", conf: 0.86 };
   if (/가능|좋습니다|해보고 싶|미팅|데모/.test(text)) return { c: "interested", conf: 0.9 };
-  if (/나중|내년|다음 분기|지금은/.test(text)) return { c: "not_now", conf: 0.88 };
-  if (/\?|얼마|어떻게|가격/.test(text)) return { c: "question", conf: 0.8 };
+  if (/나중|내년|다음 분기|지금은|예산|이미 .*(쓰|사용|있)/.test(text)) return { c: "not_now", conf: 0.88 };
+  if (/\?|얼마|어떻게|가격|자료|보안|연동/.test(text)) return { c: "question", conf: 0.8 };
   return { c: "unclear", conf: 0.4 };
 }
 
@@ -443,7 +476,7 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
     const s: SystemStatus = {
       mode: { send: "sandbox", llm_default: "claude", providers: { claude: true, gemini: false } },
       slack: { configured: false, signing_configured: false, channel: null, approvers: 0, notify_kinds: ["approval", "needs_human", "unsubscribe", "handoff", "followup", "call_due", "reminder"], web_url: null },
-      safeguards: { require_consent: false, max_sends_per_day: 50, sent_today: allMessages().filter((m) => m.status === "sent").length, sender_name: "노바웍스", sender_contact: "sales@novaworks.example" },
+      safeguards: { require_consent: false, max_sends_per_day: 50, sent_today: allMessages().filter((m) => m.status === "sent").length, sender_name: "워크핏 영업 AI 에이전트", sender_contact: "sales@workfit.example" },
       knowledge_docs: kbFromRuns().length,
       chat: { enabled: true, slack_events: false },
       memory: { active_notes: notes.filter((n) => n.status === "active").length },
@@ -475,14 +508,12 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
   }
   if (method === "POST" && p === "/jobs/draft") {
     const id = (b.lead_ids as string[])[0];
-    const lead = detailOf(id).lead;
+    const d = detailOf(id);
     const run = addRun(id, "draft", "승인된 자료를 근거로 초안을 제출합니다.");
     const m: Message = {
-      id: uid("msg"), lead_id: id, run_id: run.id, kind: "initial", subject: `[노바웍스] ${lead.company_name} 상담 자동화 관련 말씀드립니다`,
-      body: `안녕하세요, ${lead.name} ${lead.title}님. 노바웍스의 노바데스크 담당자입니다.\n문의 채널이 여러 곳일 때 응대 품질을 맞추기 어려우시다는 이야기를 자주 듣습니다.\n괜찮으시다면 20분 정도 짧은 화상 미팅으로 현재 운영 방식을 먼저 듣고 싶습니다.\n\n---\n이 메일은 AI의 도움을 받아 작성되었고, 노바웍스 담당자가 검토한 뒤 발송했습니다.\n더 이상 연락을 원하지 않으시면 이 메일에 "수신 거부"라고 답장해 주세요. 즉시 발송을 중단합니다.`,
-      citations: [{ id: "01_product#한 줄 소개", type: "kb" }], status: "pending_approval", created_at: nowIso(), sent_at: null,
+      id: uid("msg"), lead_id: id, run_id: run.id, kind: "initial", ...mockDraft(d.lead, d.facts), status: "pending_approval", created_at: nowIso(), sent_at: null,
     };
-    detailOf(id).messages.unshift(m);
+    d.messages.unshift(m);
     setStatus(id, "awaiting_approval");
     return out({ processed: 1, results: [] });
   }
@@ -501,11 +532,11 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
     const d = detailOf(id);
     const h: Handoff = {
       id: uid("handoff"), lead_id: id, created_at: nowIso(), sent_to: "sales-lead",
-      screening_questions: [{ topic: "purpose", label: "도입 목적", question: "어떤 문의 채널의 응대가 가장 큰 문제인가요?" }],
+      screening_questions: [{ topic: "purpose", label: "검토 과제", question: "인사정보, 근태, 평가 중 반복 취합이나 수작업이 가장 큰 업무는 무엇인가요?" }],
       summary: { lead: { company_name: d.lead.company_name }, handoff_reason: "담당자 요청",
         research: d.facts.map((f) => ({ field: f.field, value: f.value, source_url: f.source_url })),
         selection: { score: d.score?.score ?? null, tags: d.score?.tags ?? [], breakdown: {}, note: "점수는 규칙 기반이며, 영업기회 등록 여부는 담당자가 결정합니다." },
-        contact_history: d.messages.map((m) => ({ at: m.sent_at ?? m.created_at, type: "메일", subject: m.subject })), call_insights: [], interests: [], recommended_actions: ["스크리닝 미팅 일정을 잡는다."] },
+        contact_history: d.messages.map((m) => ({ at: m.sent_at ?? m.created_at, type: "메일", subject: m.subject })), call_insights: [], interests: [], recommended_actions: ["20분 탐색 미팅 일정을 잡는다."] },
     };
     d.handoffs.unshift(h);
     setStatus(id, "handed_off");

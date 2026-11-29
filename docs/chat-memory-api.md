@@ -9,9 +9,11 @@
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
-| `subject_options` | `{id, label, subject}[]` | 제목 후보. `id`는 `general` / `company` / `hook`. 첫 메일 초안에만 있고, 오래된 메일이나 답변 초안에는 빈 배열이다 |
+| `subject_options` | `{id, label, subject}[]` | 제목 후보. `id`는 `general` / `company` / `hook`. `hook` 후보는 HR 관련 소식이 소재일 때만 들어간다. 첫 메일 초안에만 있고, 오래된 메일이나 답변 초안에는 빈 배열이다 |
 | `subject_choice` | `"general" \| "company" \| "hook" \| "custom"` | 지금 `subject`가 어느 후보인지. 기본은 `general`(일반 제목). 사람이 직접 고쳤으면 `custom` |
-| `hook` | `{type, summary, source_url, source_title} \| null` | 오프닝에 쓴 소재. `type`은 `company`(회사 소식) / `industry`(업종 화두) / `inquiry`(문의 사유). 없으면 null |
+| `hook` | `{type, summary, source_url, source_title} \| null` | 오프닝에 쓴 소재. `type`은 `company`(회사 소식) / `industry`(업종 화두) / `role`(담당 업무와의 관련성, 아웃바운드) / `inquiry`(문의 사유, 인바운드 리드가 남긴 요청에만 쓴다). 없으면 null |
+| `hypotheses` | `string[]` | 에이전트의 가설(출처로 확인되지 않은 추론). 최대 3개이고 사실로 저장하지 않는다. 없으면 빈 배열 |
+| `subject_hook_omitted_reason` | `string \| null` | 소식 반영 제목 후보를 만들지 않은 이유(예: HR 관련 소식 없음). 후보를 만들었으면 null |
 | `revisions` | `{at, by, instruction, subject, body}[]` | 챗으로 다시 쓰기 전의 이전 버전들 (오래된 순) |
 | `feedback_applied` | `{id, scope, scope_key, scope_label, kind, text}[]` | 이 초안을 쓸 때 반영한 승인자 피드백. 없으면 빈 배열 |
 

@@ -19,9 +19,12 @@ export interface LeadBrief {
   phone?: string | null;
 }
 
+/** 리드 유입 경로. 서버가 모르는 값을 보내도 깨지지 않도록 문자열도 받는다. 인바운드는 demo_request, web_inquiry, seminar뿐이다 */
+export type LeadSource = "demo_request" | "web_inquiry" | "seminar" | "business_card" | "target_list" | "other";
+
 export interface Lead extends LeadBrief {
   company_domain?: string | null;
-  source: string;
+  source: LeadSource | (string & {});
   intake_channel?: string;
   inbound_at: string | null;
   updated_at: string;
@@ -39,7 +42,7 @@ export type SubjectOptionId = "general" | "company" | "hook";
 export type SubjectChoice = SubjectOptionId | "custom";
 export interface SubjectOption { id: SubjectOptionId; label: string; subject: string }
 
-export type HookType = "company" | "industry" | "inquiry";
+export type HookType = "company" | "industry" | "inquiry" | "role";
 export interface Hook { type: HookType; summary: string; source_url: string | null; source_title: string | null }
 
 export interface Revision { at: string; by: string; instruction: string; subject: string; body: string }
@@ -86,6 +89,10 @@ export interface Message {
   subject_options?: SubjectOption[];
   subject_choice?: SubjectChoice;
   hook?: Hook | null;
+  /** 소식 반영 제목을 만들지 않은 이유. 서버가 보내지 않아도 후보에 소식 반영이 없으면 화면이 기본 문구로 알린다 */
+  subject_hook_omitted_reason?: string | null;
+  /** 에이전트의 추정. 출처로 확인된 사실이 아니므로 사실과 따로 보여 준다 */
+  hypotheses?: string[];
   revisions?: Revision[];
   feedback_applied?: FeedbackApplied[];
 }
@@ -114,7 +121,7 @@ export interface Score {
   created_at?: string;
 }
 
-export interface TalkingPoint { text: string; fact_ids?: string[] }
+export interface TalkingPoint { text: string; fact_ids?: string[]; kb_ids?: string[] }
 export interface CallScript {
   phone?: string;
   notices: { kind: "reply" | "handoff" | "unsubscribe_suspected"; text: string; at?: string }[];

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockRequest, resetMock } from "../api/mock";
 import { dueLabel, kstDateTime, relative } from "../lib/format";
-import { kbLabel } from "../lib/labels";
-import type { CallTask, LeadDetail, Message } from "../types";
+import { FACT_FIELD, SOURCE, isInboundSource, kbLabel } from "../lib/labels";
+import type { CallTask, Lead, LeadDetail, Message } from "../types";
 
 const get = <T,>(p: string) => mockRequest<T>("GET", p);
 
@@ -22,6 +22,18 @@ describe("시간 표시", () => {
 describe("라벨", () => {
   it("승인된 자료 문서를 읽기 쉽게 보여 준다", () => {
     expect(kbLabel("02_pricing#플랜")).toBe("가격·플랜 › 플랜");
+  });
+
+  it("조사 대상 목록은 아웃바운드 유입 경로이고, 인사 관련 신호와 직원 수 라벨이 있다", async () => {
+    expect(SOURCE.target_list).toBe("조사 대상 목록");
+    expect(["demo_request", "web_inquiry", "seminar"].every(isInboundSource)).toBe(true);
+    expect(["target_list", "business_card", "other"].some(isInboundSource)).toBe(false);
+    expect(FACT_FIELD.hr_signal).toBe("인사 관련 신호");
+    expect(FACT_FIELD.employees).toBe("직원 수");
+    resetMock();
+    const leads = (await get<{ leads: Lead[] }>("/admin/leads?limit=100")).leads;
+    expect(leads.some((l) => l.source === "target_list")).toBe(true);
+    expect(leads.every((l) => SOURCE[l.source])).toBe(true);
   });
 });
 
@@ -66,5 +78,18 @@ describe("모의 서버 (실제 API와 같은 규칙)", () => {
     const d = await get<LeadDetail>(`/admin/leads/${m.lead_id}`);
     expect(d.lead.status).toBe("unsubscribed");
     expect(d.messages.every((x) => x.status !== "pending_approval")).toBe(true);
+  });
+
+  it("초안은 인바운드만 감사 인사로 열고, 제목 후보는 모두 도움 표현을 포함하며, HR 소식이 없으면 소식 반영 후보가 없다", async () => {
+    const leads = (await get<{ leads: Lead[] }>("/admin/leads?limit=100")).leads.filter((l) => l.status === "new");
+    const outbound = leads.find((l) => l.source === "target_list")!;
+    const inbound = leads.find((l) => l.source === "web_inquiry")!;
+    for (const l of [outbound, inbound]) await mockRequest("POST", "/jobs/draft", { lead_ids: [l.id] });
+    const o = (await get<LeadDetail>(`/admin/leads/${outbound.id}`)).messages[0];
+    const i = (await get<LeadDetail>(`/admin/leads/${inbound.id}`)).messages[0];
+    expect(o.body).not.toContain("문의해 주셔서 감사합니다");
+    expect(i.body).toContain("문의해 주셔서 감사합니다");
+    for (const m of [o, i]) expect(m.subject_options!.every((x) => /도와드|도움/.test(x.subject))).toBe(true);
+    expect(o.subject_options!.some((x) => x.id === "hook")).toBe(false);
   });
 });

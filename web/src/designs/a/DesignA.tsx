@@ -24,7 +24,7 @@ export function DesignA() {
   return (
     <div className="shell-a" data-design="a">
       <nav className="sidebar" aria-label="주 메뉴">
-        <div className="brand"><span className="brand-mark" aria-hidden>S</span>SDR 에이전트</div>
+        <div className="brand"><span className="brand-mark" aria-hidden>W</span>워크핏 영업 AI 에이전트</div>
         {link("/a", "오늘 할 일", undefined, true)}
         <div className="nav-group">처리할 일</div>
         {link("/a/approvals", "승인 대기", d?.pending_approvals)}

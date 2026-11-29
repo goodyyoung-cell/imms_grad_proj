@@ -104,7 +104,7 @@ AI가 초기 영업 단계(Top of Funnel)의 반복적인 접촉·응대·선별
 │   ├── agent/           # 에이전트 루프, 도구 레지스트리, 실행 로그
 │   ├── toolkit/         # 에이전트가 쓰는 도구 (홈페이지·DART·네이버/Google 뉴스, 지식베이스 검색·근거 확인)
 │   ├── workflows/       # 모듈별 워크플로우 (research=1, draft·reply=2, handoff=4·3축소)
-│   ├── knowledge/       # RAG 지식베이스: 가상 제품 노바데스크 자료 (*.md)
+│   ├── knowledge/       # RAG 지식베이스: 가상 제품 워크핏 자료 (*.md)
 │   ├── kb.py            # 지식베이스 검색 (지금은 키워드, 나중에 pgvector로 교체 가능)
 │   ├── auth.py          # 관리 화면 로그인 토큰 (ADMIN_PASSWORD)
 │   ├── intake.py        # 리드 유입: 정규화·중복 병합 (웹 폼과 시트 업로드 공통)

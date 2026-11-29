@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sdr_agent import jobs  # noqa: E402
 from sdr_agent.agent import SupabaseRunLog  # noqa: E402
 from sdr_agent.db import Repo, get_client  # noqa: E402
+from sdr_agent.kb import default_kb  # noqa: E402
 from sdr_agent.llm.base import LLMResponse, ToolCall  # noqa: E402
 from sdr_agent.outbox import SandboxSender  # noqa: E402
 
@@ -48,18 +49,33 @@ def call(name, **args):
     return ToolCall(f"smoke-{name}-{uuid.uuid4().hex[:6]}", name, args)
 
 
+def kb_id(query: str) -> str:
+    """search_kb 각본과 kb_ids가 같은 검색 결과를 가리키도록, 지식베이스에서 질의에 가장 맞는 조각의 id를 찾는다."""
+    hits = default_kb().search(query, k=1)
+    assert hits, f"지식베이스에서 '{query}'에 맞는 자료를 찾지 못했습니다"
+    return hits[0]["id"]
+
+
+OBJECTION_QUERY = "이미 SAP나 자체 인사 시스템을 쓰고 있다"
+INTEGRATION_QUERY = "기존 ERP 그룹웨어 연동 범위"
+VALUE_QUERY = "인사정보 근태 데이터를 연결해 반복 취합 줄이기"
+
+
 def call_script_llm() -> Scripted:
     """콜 스크립트용 각본: 반대 의견 자료를 찾고, 근거를 달아 제출한다."""
     return Scripted(
-        LLMResponse("", [call("search_kb", query="지금 쓰는 도구가 있다")]),
-        LLMResponse("", [call("submit_call_script", email_summary="문의 응대 시간을 줄이는 방법을 안내드렸습니다.",
-                              meeting_ask="20분 데모는 언제쯤 편하실까요?", voicemail="메일 드려 연락드렸습니다.",
+        LLMResponse("", [call("search_kb", query=OBJECTION_QUERY)]),
+        LLMResponse("", [call("submit_call_script", email_summary="평가 운영의 수작업을 줄이는 방법을 안내드렸습니다.",
+                              meeting_ask="20분 미팅은 언제쯤 편하실까요?", voicemail="메일 드려 연락드렸습니다.",
                               compelling_questions=[
-                                  {"angle": "계기", "question": "살펴보시게 된 계기가 있으셨나요?", "listen_for": "최근 사건"},
-                                  {"angle": "기한", "question": "언제까지 해결되면 좋을까요?", "listen_for": "기한과 이유"},
-                                  {"angle": "미해결 비용", "question": "그대로 두면 무엇이 부담되세요?", "listen_for": "비용·이탈"}],
-                              objections=[{"objection": "지금 쓰는 도구가 있다", "response": "불편한 점부터 여쭙겠습니다.",
-                                           "kb_ids": ["04_objections#지금 쓰는 도구가 있다"]}])]),
+                                  {"angle": "계기", "question": "인사정보나 평가 운영을 살펴보시게 된 계기가 있으셨나요?",
+                                   "listen_for": "조직 개편, 제도 개편 같은 계기"},
+                                  {"angle": "기한", "question": "언제까지 정리되면 좋을까요?", "listen_for": "기한과 이유"},
+                                  {"angle": "미해결 비용", "question": "지금 방식을 그대로 두면 어떤 업무가 가장 부담되세요?",
+                                   "listen_for": "반복 작업, 누락, 보고 지연"}],
+                              objections=[{"objection": "이미 인사 시스템을 쓰고 있다",
+                                           "response": "만족하는 부분과 보완하려는 업무부터 여쭙겠습니다.",
+                                           "kb_ids": [kb_id(OBJECTION_QUERY)]}])]),
     )
 
 
@@ -113,7 +129,7 @@ def main() -> int:
     try:
         # ---------- A ----------
         r = jobs.intake_leads([{"company_name": f"점검회사A-{tag}", "name": "점검A", "email": f"a@smoke-a-{tag}.example",
-                                "company_domain": "example.com", "title": "CS팀장", "source": "demo_request",
+                                "company_domain": "example.com", "title": "인사팀장", "source": "demo_request",
                                 "notes": "스모크 테스트"}],
                               channel="web_form", consent_at=datetime.now(timezone.utc).isoformat(), repo=repo)
         check(r["created"] == 1, "A1 웹 폼 유입 저장", r)
@@ -140,9 +156,10 @@ def main() -> int:
         check(len(steps) == 6, "A5 실행 로그 단계 기록 (LLM 3 + 도구 3)", len(steps))
 
         llm = Scripted(
-            LLMResponse("", [call("search_kb", query="무료 체험")]),
-            LLMResponse("", [call("submit_draft", subject="고객센터 응대 시간 관련", body="점검A 팀장님, 14일 무료 체험으로 확인해 보실 수 있습니다. 20분 통화 가능하실까요?",
-                                  fact_ids_used=[facts[0]["id"]], kb_ids=["02_pricing#무료 체험"])]),
+            LLMResponse("", [call("search_kb", query=VALUE_QUERY)]),
+            LLMResponse("", [call("submit_draft", subject="인사 반복 업무를 줄이도록 도와드립니다",
+                                  body="점검A 팀장님, 데모를 요청해 주셔서 감사합니다. 인사정보와 근태 데이터를 연결해 반복 취합을 줄이는 방법을 함께 살펴보고 싶습니다. 20분 통화 가능하실까요?",
+                                  fact_ids_used=[facts[0]["id"]], kb_ids=[kb_id(VALUE_QUERY)])]),
         )
         [d] = jobs.draft_emails([a], repo=repo, llm=llm, new_log=new_log)
         msg = repo.get_message(d.get("message_id", "")) if d.get("message_id") else {}
@@ -168,27 +185,29 @@ def main() -> int:
               "A10b 첫 메일 발송 → 1시간 이후 전화 과제, 스크립트(수신 확인·미팅 시기·Compelling Reason)", ct)
 
         llm = Scripted(
-            LLMResponse("", [call("search_kb", query="카카오톡 채널 연동")]),
+            LLMResponse("", [call("search_kb", query=INTEGRATION_QUERY)]),
             LLMResponse("", [call("submit_triage", classification="question", confidence=0.9, reason="연동 질문",
-                                  answer_body="네, 카카오톡 채널 문의도 통합 문의함에서 함께 관리하실 수 있습니다.",
-                                  kb_ids=["01_product#연동"])]),
+                                  answer_body="그룹웨어와의 연동은 고객사의 API, 파일 형식, 권한, 운영 조건을 확인한 뒤 범위를 합의합니다. 사용 중인 그룹웨어와 연동하려는 업무를 알려 주시면 확인해 안내드리겠습니다.",
+                                  kb_ids=[kb_id(INTEGRATION_QUERY)])]),
         )
-        q = jobs.handle_reply("카카오톡 채널도 되나요?", from_email=f"A@SMOKE-A-{tag}.example", repo=repo, llm=llm, new_log=new_log)
+        q = jobs.handle_reply("그룹웨어 연동도 되나요?", from_email=f"A@SMOKE-A-{tag}.example", repo=repo, llm=llm, new_log=new_log)
         check(q["action"] == "answer_draft" and q.get("message_id"), "A11 질문 답장 → 근거 있는 답변 초안", q)
         pend = repo.list_call_tasks(lead_id=a, status="pending")
         check(q.get("calls_noticed") == 1 and len(pend) == 1 and pend[0]["script"]["notices"][0]["kind"] == "reply",
               "A11b 답장이 와도 전화는 유지, 통화 전 확인 알림 추가", q.get("calls_noticed"))
-        out = jobs.decide_message(q["message_id"], "edited", "스모크 점검", edited_body="(수정) 네, 가능합니다.",
+        out = jobs.decide_message(q["message_id"], "edited", "스모크 점검", edited_body="(수정) 연동 범위는 확인한 뒤 안내드리겠습니다.",
                                   repo=repo, sender=sender)
         edited = repo.get_message(q["message_id"])["body"]
-        check(out["status"] == "sent" and edited.startswith("(수정) 네, 가능합니다.") and "수신 거부" in edited,
+        check(out["status"] == "sent" and edited.startswith("(수정) 연동 범위는 확인한 뒤 안내드리겠습니다.") and "수신 거부" in edited,
               "A12 수정 승인 → 수정본으로 발송, 고지·수신 거부 안내 유지", out)
 
         llm = Scripted(
             LLMResponse("", [call("submit_triage", classification="interested", confidence=0.92, reason="미팅 의사")]),
-            LLMResponse("", [call("submit_handoff", interests=["카카오톡 채널 연동"], recommended_actions=["화요일 미팅 확정"],
-                                  screening_questions={"purpose": "무엇을 줄이고 싶으신가요?", "environment": "상담 인원은?",
-                                                       "decision": "결정은 누가?", "timing": "언제까지?"})]),
+            LLMResponse("", [call("submit_handoff", interests=["그룹웨어 연동"], recommended_actions=["화요일 미팅 확정"],
+                                  screening_questions={"purpose": "어떤 인사 업무의 반복 작업을 줄이고 싶으신가요?",
+                                                       "environment": "인사정보·근태·평가는 현재 어떤 시스템으로 운영하시나요?",
+                                                       "decision": "검토에 참여할 인사·IT 담당자와 최종 결정은 누가 하시나요?",
+                                                       "timing": "검토 일정은 언제까지인가요?"})]),
         )
         h = jobs.handle_reply("다음 주 화요일 미팅 가능합니다", lead_id=a, repo=repo, llm=llm, new_log=new_log)
         ho = client.table("handoffs").select("summary,screening_questions").eq("lead_id", a).execute().data
@@ -204,7 +223,7 @@ def main() -> int:
         b = r["details"]["created"][0]["lead_id"]
         lead_ids.append(b)
         repo.set_status(b, "researched")
-        llm = Scripted(LLMResponse("", [call("submit_draft", subject="안녕하세요", body="문의 감사합니다. 20분 통화 가능하실까요?")]))
+        llm = Scripted(LLMResponse("", [call("submit_draft", subject="인사 반복 업무를 줄이도록 도와드립니다", body="문의 감사합니다. 20분 통화 가능하실까요?")]))
         [d] = jobs.draft_emails([b], repo=repo, llm=llm, new_log=new_log)
         u = jobs.handle_reply("수신 거부합니다", from_email=f"b@smoke-b-{tag}.example", repo=repo)
         lead_b = repo.get_lead(b)
@@ -234,17 +253,17 @@ def main() -> int:
         c = r["details"]["created"][0]["lead_id"]
         lead_ids.append(c)
         repo.set_status(c, "researched")
-        llm = Scripted(LLMResponse("", [call("submit_draft", subject="데모 요청 감사합니다", body="데모 요청 감사합니다. 20분 통화 가능하실까요?")]))
+        llm = Scripted(LLMResponse("", [call("submit_draft", subject="데모 요청 감사합니다. 인사 반복 업무를 도와드립니다", body="데모 요청 감사합니다. 20분 통화 가능하실까요?")]))
         [d] = jobs.draft_emails([c], repo=repo, llm=llm, new_log=new_log)
         out = jobs.decide_message(d["message_id"], "approved", "스모크 점검", repo=repo, sender=sender,
                                   llm=call_script_llm(), new_log=new_log)
         task_id = out["call_task"]["task_id"]
         res = jobs.record_call_outcome(task_id, "not_now", "스모크 점검", email_received=True,
-                                       meeting_preference="1월 둘째 주", compelling_reason="1분기 콜센터 인력 축소 예정",
+                                       meeting_preference="1월 둘째 주", compelling_reason="1분기 평가 제도 개편 예정",
                                        repo=repo)
         t = repo.get_call_task(task_id)
         check(res["action"] == "replied" and t["status"] == "done" and t["called_at"] and t["email_received"] is True
-              and t["meeting_preference"] == "1월 둘째 주" and t["compelling_reason"] == "1분기 콜센터 인력 축소 예정"
+              and t["meeting_preference"] == "1월 둘째 주" and t["compelling_reason"] == "1분기 평가 제도 개편 예정"
               and repo.get_lead(c)["status"] == "replied", "C1 통화 결과·수신 여부·희망 미팅·Compelling Reason 기록", res)
         again = jobs.create_call_task(d["message_id"], repo=repo, llm=call_script_llm(), new_log=new_log)
         res = jobs.confirm_unsubscribe(c, "스모크 점검", note="담당자 확인", repo=repo)

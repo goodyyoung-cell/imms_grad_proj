@@ -16,7 +16,7 @@ from sdr_agent.workflows.draft import FOOTER
 from tests.test_email_loop import LEAD, FakeRepo
 
 SECRET = "signing-secret"
-DATA = {"company": "한빛몰", "name": "김가상", "title": "CS팀장", "subject": "문의 감사합니다", "body": "안녕하세요. 체험 계정을 안내드립니다.",
+DATA = {"company": "한빛머티리얼즈", "name": "김가상", "title": "인사팀장", "subject": "도입 상담 감사합니다", "body": "안녕하세요. 평가 운영 현황 취합을 안내드립니다.",
         "kind": "initial", "score": 62.0, "tags": ["데모 요청", "팀장·부장급"], "customer_reply": None}
 
 
@@ -51,7 +51,7 @@ def settings(**kw):
 
 def pending_repo():
     repo = FakeRepo([LEAD])
-    msg = repo.insert_message("L1", None, "initial", {"subject": "문의 감사합니다", "body": "안녕하세요. 체험 계정을 안내드립니다." + FOOTER})
+    msg = repo.insert_message("L1", None, "initial", {"subject": "도입 상담 감사합니다", "body": "안녕하세요. 평가 운영 현황 취합을 안내드립니다." + FOOTER})
     return repo, msg["id"]
 
 
@@ -119,7 +119,7 @@ def test_notify_posts_approval_with_buttons():
 
 def test_notify_plain_kinds_link_to_lead_page():
     fake = FakeSlack()
-    notify.notify("needs_human", "사람 확인 필요: 한빛몰", "애매한 답장", lead_id="L1", settings=settings(), client=fake)
+    notify.notify("needs_human", "사람 확인 필요: 한빛머티리얼즈", "애매한 답장", lead_id="L1", settings=settings(), client=fake)
     assert buttons(fake.posted[0]["blocks"])["open_admin"]["url"].endswith("/l/L1")
 
 
@@ -366,7 +366,7 @@ def test_notify_keeps_old_positional_signature():
 
 def due_repo(due_at="2026-11-27T00:00:00+00:00"):
     repo, mid = pending_repo()
-    task = repo.insert_call_task({"lead_id": "L1", "message_id": mid, "script": {"email_summary": "체험 안내 메일", "notices": []},
+    task = repo.insert_call_task({"lead_id": "L1", "message_id": mid, "script": {"email_summary": "평가 운영 안내 메일", "notices": []},
                                   "due_at": due_at})
     return repo, task["id"]
 
@@ -379,7 +379,7 @@ def test_notify_due_calls_announces_once_per_call():
     assert jobs.notify_due_calls(settings=s, repo=repo, client=fake) == {"due": 1, "announced": 0}  # 두 번째는 조용
     assert len(fake.posted) == 1
     blocks = fake.posted[0]["blocks"]
-    assert "한빛몰" in blocks[0]["text"]["text"] and "체험 안내 메일" in blocks[1]["text"]["text"]
+    assert "한빛머티리얼즈" in blocks[0]["text"]["text"] and "평가 운영 안내 메일" in blocks[1]["text"]["text"]
     assert buttons(blocks)["open_admin"]["url"] == f"https://admin.example.app/c/{cid}"
     assert repo.calls[cid]["script"]["due_notified_at"]
 
@@ -406,7 +406,7 @@ def test_remind_pending_only_reports_stale_approvals():
     fake = FakeSlack()
     repo.messages[mid]["created_at"] = "2026-01-01T00:00:00+00:00"
     assert jobs.remind_pending(hours=4, settings=settings(), repo=repo, client=fake) == {"pending_over_limit": 1}
-    assert "승인 대기 알림" in fake.posted[0]["blocks"][0]["text"]["text"] and "한빛몰" in fake.posted[0]["blocks"][1]["text"]["text"]
+    assert "승인 대기 알림" in fake.posted[0]["blocks"][0]["text"]["text"] and "한빛머티리얼즈" in fake.posted[0]["blocks"][1]["text"]["text"]
     fresh, _ = pending_repo()
     fake2 = FakeSlack()
     assert jobs.remind_pending(hours=4, settings=settings(), repo=fresh, client=fake2) == {"pending_over_limit": 0}
@@ -437,9 +437,9 @@ def test_draft_and_reply_answer_requests_carry_structured_data(monkeypatch):
     repo, mid = pending_repo()
     msg = repo.get_message(mid)
     data = jobs._approval_data(repo.get_lead("L1"), msg, {"score": 62, "tags": ["a"]}, customer_reply="가격이 궁금합니다")
-    assert data["company"] == "한빛몰" and data["no_consent"] is True and data["customer_reply"] == "가격이 궁금합니다"
+    assert data["company"] == "한빛머티리얼즈" and data["no_consent"] is True and data["customer_reply"] == "가격이 궁금합니다"
     assert set(data) == {"company", "name", "title", "subject", "body", "kind", "score", "tags", "customer_reply", "no_consent",
-                         "subject_options", "subject_choice", "hook", "feedback_count"}
+                         "subject_options", "subject_choice", "hook", "feedback_count", "hypotheses", "subject_hook_omitted_reason"}
 
 
 def test_reject_reason_code_is_passed_through_and_validated():

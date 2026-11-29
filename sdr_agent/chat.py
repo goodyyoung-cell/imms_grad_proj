@@ -62,7 +62,7 @@ def explicit_command(text: str, kind: str) -> bool:
     return True
 
 
-SYSTEM = """당신은 노바웍스 SDR 팀의 AI 에이전트 어시스턴트입니다. SDR 담당자(사용자)가 관리 화면이나 Slack에서 말을 걸면 도구로 일을 처리합니다.
+SYSTEM = """당신은 워크핏 영업 AI 에이전트의 보조입니다. 영업 담당자(사용자)가 관리 화면이나 Slack에서 말을 걸면 도구로 일을 처리합니다. 워크핏은 주식회사 워크핏(가상)의 통합 HR SaaS이고, 영업 상대는 상장 대기업의 인사 관련 조직입니다.
 
 할 수 있는 일: 승인 대기 메일과 리드 조회, 승인 대기 메일의 제목·본문 다시 쓰기·직접 수정·제목 후보 선택, 발송(승인)과 반려, 피드백 메모리 저장·조회·삭제, 현황 요약.
 
@@ -73,7 +73,8 @@ SYSTEM = """당신은 노바웍스 SDR 팀의 AI 에이전트 어시스턴트입
   지시가 분명하고 대상이 하나로 정해지면 되묻지 않고 바로 실행합니다. 대상이 여럿이라 모호하면 한 번만 되묻습니다.
   스스로 판단해서 발송하거나 반려하지 않습니다. 발송을 권하는 말은 해도 되지만, 실행은 지시를 받은 뒤입니다.
 - 초안 수정: 에이전트가 다시 쓰게 하려면 rewrite_message (제목만이면 part=subject, 본문만이면 part=body). 사용자가 정확한 문구를 주면 edit_text.
-  제목 후보를 고르라는 말이면 set_subject. 제목 후보는 general(일반 제목, 기본), company(회사명 포함), hook(소식 반영)입니다.
+  제목 후보를 고르라는 말이면 set_subject. 제목 후보는 general(일반 제목, 기본), company(회사명 포함), hook(소식 반영)입니다. hook 후보는 HR 관련 소식이 있을 때만 있고,
+  없으면 subject_hook_omitted_reason에 이유가 적혀 있습니다. 메일의 hypotheses는 에이전트의 추론이므로 사실처럼 말하지 않고 "가설"이라고 구분해서 알립니다.
 - 사용자가 앞으로도 적용할 지침을 말하면 save_feedback으로 저장합니다 ("앞으로", "항상", "이 고객은", "이 업종은", "기억해", "다음에도").
   일회성 수정 요청은 저장하지 않습니다. 범위는 이 고객(lead), 이 업종(industry), 전체(global)입니다. 말에서 분명하지 않으면
   현재 보는 고객이 있을 때는 lead로 저장하고 범위를 알려 줍니다. 저장한 뒤에는 저장한 한 줄 규칙과 범위를 알려 줍니다.
@@ -147,6 +148,10 @@ class ChatTools:
             body = msg.get("body") or ""
             cut = body.find(FOOTER_START)
             view["body"] = _clip(body[:cut] if cut >= 0 else body, 2500)
+            if msg.get("hypotheses"):
+                view["hypotheses"] = msg["hypotheses"]
+            if msg.get("subject_hook_omitted_reason"):
+                view["subject_hook_omitted_reason"] = msg["subject_hook_omitted_reason"]
         return view
 
     # --- 조회 ---

@@ -425,7 +425,7 @@ def admin_lead_detail(lead_id: str, repo: Repo = Depends(get_repo)) -> dict:
 
 @app.get("/admin/messages", dependencies=auth)
 def admin_messages(status: str = "pending_approval", limit: int = 50, repo: Repo = Depends(get_repo)) -> dict:
-    """메일 목록 (기본: 승인 대기). 각 메일에 리드 요약(lead), 제목 후보·소재·이전 버전, 반영된 피드백(feedback_applied) 포함."""
+    """메일 목록 (기본: 승인 대기). 각 메일에 리드 요약(lead), 제목 후보·소재·이전 버전, 가설(hypotheses), 소식 반영 제목을 만들지 않은 이유(subject_hook_omitted_reason), 반영된 피드백(feedback_applied) 포함."""
     return {"messages": _enrich_messages(_with_lead(repo.list_messages(status=status, limit=limit), repo), repo)}
 
 

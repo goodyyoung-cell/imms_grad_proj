@@ -7,7 +7,7 @@
 4. 그 외                          → 새 리드
 
 병합된 리드는 merged_into로 대표 리드를 가리키고, 대표 리드만 에이전트가 처리한다.
-병합 수는 점수의 '여러 채널 유입' 가점이 된다. 회사당 한 곳에만 연락해 같은 회사에 메일이 몰리지 않게 한다.
+병합 수는 인바운드 리드 점수의 '여러 채널 유입' 가점이 된다. 회사당 한 곳에만 연락해 같은 회사에 메일이 몰리지 않게 한다.
 수신 거부한 사람이 다시 들어오면 자동으로 되살리지 않고 사람에게 알린다.
 """
 
@@ -20,12 +20,19 @@ from typing import Any
 
 from .notify import notify
 
-SOURCES = ("demo_request", "web_inquiry", "seminar", "business_card", "other")
+SOURCES = ("demo_request", "web_inquiry", "seminar", "business_card", "other", "target_list")
+# 고객이 직접 남긴 요청이 있는 유입. 나머지(명함, 기타, 조사 대상 목록)는 아웃바운드다
+INBOUND_SOURCES = frozenset({"demo_request", "web_inquiry", "seminar"})
 SOURCE_ALIASES = {
     "데모": "demo_request", "데모요청": "demo_request", "데모신청": "demo_request", "demo": "demo_request",
+    "도입상담": "demo_request", "도입상담신청": "demo_request", "도입상담요청": "demo_request",
     "웹문의": "web_inquiry", "문의": "web_inquiry", "홈페이지문의": "web_inquiry", "웹사이트": "web_inquiry", "web": "web_inquiry",
     "세미나": "seminar", "웨비나": "seminar", "행사": "seminar", "전시회": "business_card", "명함": "business_card",
     "기타": "other", "소개": "other", "지인소개": "other",
+    "조사대상": "target_list", "조사대상목록": "target_list", "타깃": "target_list", "타깃목록": "target_list",
+    "타겟": "target_list", "타겟목록": "target_list", "target": "target_list", "targetlist": "target_list",
+    "target_list": "target_list", "전략계정": "target_list", "전략계정목록": "target_list",
+    "아웃바운드": "target_list", "outbound": "target_list",
 }
 # 개인 메일 도메인은 회사 도메인으로 쓰지 않는다
 PUBLIC_EMAIL_DOMAINS = {
@@ -62,6 +69,11 @@ def domain_from_email(email: str | None) -> str | None:
         return None
     d = email.rsplit("@", 1)[1]
     return None if d in PUBLIC_EMAIL_DOMAINS else d
+
+
+def is_inbound(source: str | None) -> bool:
+    """고객이 직접 문의·신청한 유입인지. 인바운드만 문의에 대한 감사 인사와 문의 경과일 가점을 쓴다."""
+    return source in INBOUND_SOURCES
 
 
 def norm_source(value: Any) -> str:

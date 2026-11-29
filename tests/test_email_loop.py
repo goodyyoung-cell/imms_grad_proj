@@ -12,21 +12,30 @@ from sdr_agent.agent import MemoryRunLog
 from sdr_agent.kb import default_kb
 from sdr_agent.llm.base import LLMResponse, ToolCall
 from sdr_agent.outbox import SandboxSender
-from sdr_agent.workflows.draft import FOOTER, run_draft
+from sdr_agent.workflows.draft import FOOTER, SIGNATURE, run_draft
 from sdr_agent.workflows.handoff import SCREENING_TOPICS, run_handoff
 from sdr_agent.workflows.reply import decide, detect_unsubscribe, run_reply_triage
 from tests.test_research_agent import ScriptedLLM
 
 NOW = datetime.now(timezone.utc).isoformat()
-LEAD = {"id": "L1", "name": "김가상", "email": "kim@hanbit.example", "company_name": "한빛몰", "title": "CS팀장",
-        "source": "demo_request", "inbound_at": NOW, "notes": "성수기 문의 급증", "status": "researched",
+LEAD = {"id": "L1", "name": "김가상", "email": "kim@hanbit.example", "company_name": "한빛머티리얼즈", "title": "인사팀장",
+        "source": "demo_request", "inbound_at": NOW, "notes": "평가 시즌마다 진행 현황을 시트로 취합합니다", "status": "researched",
         "unsubscribed_at": None}
-FACTS = [{"id": "F1", "field": "summary", "value": "온라인 생활용품 쇼핑몰", "source_url": "https://hanbit.example"}]
+FACTS = [{"id": "F1", "field": "summary", "value": "반도체 부품 제조사", "source_url": "https://hanbit.example"}]
 SCORE = {"score": 62, "tags": ["데모 요청", "팀장·부장급"], "breakdown": {"source": 30}}
 
 
 def call(name, **args):
     return ToolCall(f"c-{name}", name, args)
+
+
+def kb_chunk(doc: str):
+    """문서 id(접두사)의 첫 조각. 자료 문구가 바뀌어도 구조(문서 id와 인용)로 검증한다."""
+    return next(c for c in default_kb().chunks if c.id.startswith(doc))
+
+
+def kb_query(chunk) -> str:
+    return f"{chunk.heading} {chunk.text[:80]}"
 
 
 # --- 가짜 DB: DB 트리거 두 개(수신 거부 시 취소, 미승인 발송 차단)도 흉내 낸다 ---
@@ -144,47 +153,53 @@ def repo():
 
 
 def good_draft_llm():
+    pricing = kb_chunk("02_pricing")
     return ScriptedLLM([
-        LLMResponse("체험 조건을 찾아봅니다", [call("search_kb", query="무료 체험")]),
-        LLMResponse("제출합니다", [call("submit_draft", subject="한빛몰 성수기 문의 응대를 도와드립니다",
-                                         body="김가상 팀장님, 안녕하세요. 14일 무료 체험으로 먼저 확인해 보실 수 있습니다. 20분 통화 가능하실까요?",
-                                         fact_ids_used=["F1"], kb_ids=["02_pricing#무료 체험"])]),
+        LLMResponse("가격 자료를 찾아봅니다", [call("search_kb", query=kb_query(pricing))]),
+        LLMResponse("제출합니다", [call("submit_draft", subject="평가 시즌 현황 취합을 도와드립니다",
+                                         body="김가상 팀장님, 도입 상담을 요청해 주셔서 감사합니다. 평가 진행 현황을 한 화면에서 보도록 도와드립니다. "
+                                              "금액은 인원과 모듈 범위로 견적에 정해집니다. 20분 탐색 미팅이 가능하실까요?",
+                                         fact_ids_used=["F1"], kb_ids=[pricing.id])]),
     ])
 
 
 # --- 지식베이스 ---
 
-def test_kb_finds_relevant_section_and_nothing_for_offtopic():
+def test_kb_search_finds_each_doc_by_its_own_section_and_nothing_for_offtopic():
     kb = default_kb()
-    assert kb.search("무료 체험 기간")[0]["id"] == "02_pricing#무료 체험"
-    assert kb.search("고객 데이터로 AI 학습하나요")[0]["id"].startswith("05_security")
+    for doc in ("02_pricing", "04_objections", "07_value_scenarios"):
+        chunk = kb_chunk(doc)
+        assert chunk.id in [h["id"] for h in kb.search(kb_query(chunk))]
     assert kb.search("점심 메뉴 추천") == []
 
 
 # --- 초안 ---
 
 def test_draft_rejects_ungrounded_price_then_accepts_fix():
+    pricing = kb_chunk("02_pricing")
     llm = ScriptedLLM([
         # 가격을 말했는데 가격 자료를 검색하지 않음 → 오류로 돌려받고 다시 씀
-        LLMResponse("", [call("submit_draft", subject="문의 응대를 도와드립니다", body="1인당 월 1만원입니다.")]),
-        LLMResponse("", [call("search_kb", query="무료 체험")]),
-        LLMResponse("", [call("submit_draft", subject="문의 응대를 도와드립니다", body="14일 무료 체험이 있습니다.",
-                              kb_ids=["02_pricing#무료 체험"])]),
+        LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="1인당 월 1만원입니다.")]),
+        LLMResponse("", [call("search_kb", query=kb_query(pricing))]),
+        LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="금액은 인원과 모듈 범위에 따라 견적에 정해집니다.",
+                              kb_ids=[pricing.id])]),
     ])
     log = MemoryRunLog()
-    out = run_draft(LEAD, FACTS, SCORE, llm, log, booking_url="https://book.example/nova")
+    out = run_draft(LEAD, FACTS, SCORE, llm, log, booking_url="https://book.example/workfit")
     tool_steps = [s for s in log.steps if s.kind == "tool"]
     assert tool_steps[0].is_error and "가격 자료" in tool_steps[0].output["error"]
-    assert out["draft"]["citations"] == [{"type": "kb", "id": "02_pricing#무료 체험"}]
+    assert out["draft"]["citations"] == [{"type": "kb", "id": pricing.id}]
     body = out["draft"]["body"]
-    assert "https://book.example/nova" in body and body.endswith(FOOTER)  # 고지·수신 거부 안내는 코드가 붙인다
+    assert "https://book.example/workfit" in body and body.endswith(FOOTER)  # 고지·수신 거부 안내는 코드가 붙인다
+    assert SIGNATURE in body and body.index(SIGNATURE) > body.index("https://book.example/workfit")  # 서명도 코드가 붙인다
 
 
 def test_draft_rejects_kb_id_not_retrieved_and_unknown_fact():
+    unseen = default_kb().chunks[0].id
     llm = ScriptedLLM([
-        LLMResponse("", [call("submit_draft", subject="문의 응대를 도와드립니다", body="b", kb_ids=["01_product#주요 기능"])]),
-        LLMResponse("", [call("submit_draft", subject="문의 응대를 도와드립니다", body="b", fact_ids_used=["F999"])]),
-        LLMResponse("", [call("submit_draft", subject="문의 응대를 도와드립니다", body="데모 요청 감사합니다.", fact_ids_used=["F1"])]),
+        LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="b", kb_ids=[unseen])]),
+        LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="b", fact_ids_used=["F999"])]),
+        LLMResponse("", [call("submit_draft", subject="평가 운영을 도와드립니다", body="도입 상담 요청 감사합니다.", fact_ids_used=["F1"])]),
     ])
     out = run_draft(LEAD, FACTS, SCORE, llm, MemoryRunLog())
     assert out["draft"]["citations"] == [{"type": "fact", "id": "F1"}]
@@ -273,28 +288,64 @@ def test_unsubscribe_reply_cancels_pending_and_blocks_send(repo):
 
 
 def test_question_reply_creates_followup_awaiting_approval(repo):
+    product = default_kb().chunks[0]
     llm = ScriptedLLM([
-        LLMResponse("", [call("search_kb", query="카카오톡 채널 연동")]),
+        LLMResponse("", [call("search_kb", query=kb_query(product))]),
         LLMResponse("", [call("submit_triage", classification="question", confidence=0.85, reason="연동 질문",
-                              answer_body="네, 카카오톡 채널 문의도 통합 문의함에서 관리됩니다.",
-                              kb_ids=["01_product#연동"])]),
+                              answer_body="연동 범위는 사용 중인 시스템의 API와 파일 형식을 확인한 뒤 정합니다. 현재 쓰는 급여 시스템이 무엇인지 알려 주실 수 있을까요?",
+                              kb_ids=[product.id])]),
     ])
-    out = jobs.handle_reply("카카오톡 채널도 되나요?", lead_id="L1", repo=repo, llm=llm)
+    out = jobs.handle_reply("현재 쓰는 급여 시스템과 연동되나요?", lead_id="L1", repo=repo, llm=llm)
     assert out["action"] == "answer_draft"
     msg = repo.messages[out["message_id"]]
     assert msg["kind"] == "followup" and msg["status"] == "pending_approval" and FOOTER in msg["body"]
+    assert msg["body"].count(SIGNATURE) == 1
     assert repo.replies[0]["classification"] == "question" and repo.replies[0]["handled_by"] == "agent"
+
+
+def test_answer_draft_cannot_claim_certification_or_confirm_a_meeting():
+    product = default_kb().chunks[0]
+    llm = ScriptedLLM([
+        LLMResponse("", [call("search_kb", query=kb_query(product))]),
+        LLMResponse("", [call("submit_triage", classification="question", confidence=0.9, reason="보안 질문",
+                              answer_body="ISMS 인증을 취득했습니다.", kb_ids=[product.id])]),
+        LLMResponse("", [call("submit_triage", classification="question", confidence=0.9, reason="자료 요청",
+                              answer_body="자료를 보내 드립니다. 다음 주 화요일로 미팅을 확정했습니다.", kb_ids=[product.id])]),
+        LLMResponse("", [call("submit_triage", classification="question", confidence=0.9, reason="자료 요청",
+                              answer_body="자료를 보내 드립니다. 편하신 시간을 알려 주시면 미팅을 조율하겠습니다.", kb_ids=[product.id])]),
+    ])
+    log = MemoryRunLog()
+    out = run_reply_triage(LEAD, "자료만 보내 주세요", llm, log)
+    errors = [s.output["error"] for s in log.steps if s.kind == "tool" and s.is_error]
+    assert len(errors) == 2 and "인증" in errors[0] and "미팅 확정" in errors[1]
+    assert out["action"] == "answer_draft"
+
+
+@pytest.mark.parametrize("reply,expected", [
+    ("다음 주 화요일 오후에 20분 정도 이야기 듣고 싶습니다", "interested"),
+    ("일단 자료만 보내 주세요", "question"),
+    ("이미 자체 인사 시스템을 쓰고 있고 불편한 점은 없습니다", "not_now"),
+    ("저는 담당자가 아닙니다. 인사기획 파트에 문의해 보세요", "not_decision_maker"),
+])
+def test_reply_prompt_states_the_class_mapping_and_each_class_routes_to_its_action(reply, expected):
+    from sdr_agent.workflows.reply import ACTIONS, SYSTEM
+
+    assert f"- {expected}:" in SYSTEM  # 프롬프트가 일곱 분류를 모두 설명한다
+    llm = ScriptedLLM([LLMResponse("", [call("submit_triage", classification=expected, confidence=0.9, reason="시연")])])
+    out = run_reply_triage(LEAD, reply, llm, MemoryRunLog())
+    assert out["classification"] == expected
+    assert out["action"] == (ACTIONS[expected] if expected != "question" else "needs_human")  # 근거 있는 답변이 없는 질문은 사람에게
 
 
 def test_interested_reply_hands_off_with_screening_questions(repo):
     llm = ScriptedLLM([
         LLMResponse("", [call("submit_triage", classification="interested", confidence=0.92, reason="미팅 의사")]),
-        LLMResponse("", [call("submit_handoff", interests=["성수기 문의 응대"],
-                              recommended_actions=["화요일 오후 미팅 확정"],
-                              screening_questions={"purpose": "성수기 지연을 얼마나 줄이고 싶으신가요?",
-                                                   "environment": "카카오톡 문의 비중은?",
-                                                   "decision": "CS팀장님 외 결재 라인은?",
-                                                   "timing": "다음 성수기 전 도입이 목표인가요?"})]),
+        LLMResponse("", [call("submit_handoff", interests=["평가 운영 현황 관리"],
+                              recommended_actions=["화요일 오후 탐색 미팅 일정 확인"],
+                              screening_questions={"purpose": "평가 시즌 어떤 단계가 가장 오래 걸리나요?",
+                                                   "environment": "현재 평가는 어떤 시스템으로 운영하시나요?",
+                                                   "decision": "인사팀장님 외에 참여할 IT 담당자는 누구인가요?",
+                                                   "timing": "내년 평가 시즌 전 적용이 목표인가요?"})]),
     ])
     out = jobs.handle_reply("다음 주 화요일 오후 미팅 가능합니다", lead_id="L1", repo=repo, llm=llm)
     assert out["action"] == "handoff" and repo.leads["L1"]["status"] == "handed_off"
@@ -334,13 +385,21 @@ def test_first_mail_sent_creates_call_task_with_default_script(repo):
     s = task["script"]
     assert task["message_id"] == message_id
     assert s["compliance"] == COMPLIANCE
-    assert "잘 받아 보셨을까요" in s["opening"] and "한빛몰 성수기 문의 응대를 도와드립니다" in s["opening"]  # 1. 수신 확인
+    assert "잘 받아 보셨을까요" in s["opening"] and "평가 시즌 현황 취합을 도와드립니다" in s["opening"]  # 1. 수신 확인
     assert "미팅은 언제쯤" in s["meeting_ask"]                                                    # 2. 미팅 희망 시기
     assert s["compelling_questions"] == DEFAULT_CR_QUESTIONS                                      # 3. Compelling Reason
     assert all(o["kb_ids"][0].startswith("04_objections") for o in s["objections"])
     text = render_call(s, LEAD)
     for heading in ("1. 메일 수신 확인", "2. 미팅 희망 시기", "3. Compelling Reason 찾기", "들을 신호", "부재 시 음성 메시지"):
         assert heading in text
+
+
+def test_default_call_questions_are_the_four_initial_hr_questions():
+    assert [q["angle"] for q in DEFAULT_CR_QUESTIONS] == ["현재 시스템", "반복 업무", "검토 범위", "일정·참여자"]
+    assert "인사정보·근태·평가" in DEFAULT_CR_QUESTIONS[0]["question"]
+    assert all(q["question"] and q["listen_for"] for q in DEFAULT_CR_QUESTIONS)
+    text = "".join(q["question"] + q["listen_for"] for q in DEFAULT_CR_QUESTIONS)
+    assert not any(w in text for w in ("상담원", "문의 응대", "고객 이탈"))
 
 
 def test_followup_answer_does_not_create_call_task(repo):
@@ -400,15 +459,15 @@ def test_interested_call_hands_off_with_call_insights(repo):
     _approve_first_mail(repo)
     [task_id] = repo.calls
     out = jobs.record_call_outcome(task_id, "interested", "담당자A", email_received=True,
-                                   meeting_preference="다음 주 화요일 오후", compelling_reason="12월 성수기 전 응답 지연 해소",
+                                   meeting_preference="다음 주 화요일 오후", compelling_reason="내년 1월 평가 시즌 전 현황 취합 방식 정리",
                                    repo=repo)
     assert out["action"] == "handoff" and repo.leads["L1"]["status"] == "handed_off"
     summary = repo.handoffs[0]["summary"]
     assert summary["contact_history"][-1]["type"] == "전화"
     [ci] = summary["call_insights"]
     assert ci["email_received"] is True and ci["meeting_preference"] == "다음 주 화요일 오후"
-    assert ci["compelling_reason"] == "12월 성수기 전 응답 지연 해소" and ci["outcome"] == "관심"
-    assert "Compelling Reason: 12월 성수기" in out["handoff"]["text"]
+    assert ci["compelling_reason"] == "내년 1월 평가 시즌 전 현황 취합 방식 정리" and ci["outcome"] == "관심"
+    assert "Compelling Reason: 내년 1월 평가 시즌" in out["handoff"]["text"]
 
 
 def test_call_after_handoff_does_not_change_status(repo):
@@ -420,23 +479,24 @@ def test_call_after_handoff_does_not_change_status(repo):
 
 
 def test_call_script_agent_must_ground_and_ask_compelling_questions():
-    sent = {"subject": "한빛몰 성수기 문의 응대 관련", "body": "본문", "sent_at": NOW}
-    crq = [{"angle": "계기", "question": "이번 성수기에 어떤 일이 있었나요?", "listen_for": "문의 폭주", "fact_ids": ["F1"]},
-           {"angle": "기한", "question": "언제까지 해결되면 좋을까요?", "listen_for": "성수기 일정"},
-           {"angle": "미해결 비용", "question": "그대로 두면 무엇이 부담되세요?", "listen_for": "이탈"}]
-    ob_price = {"objection": "비싸다", "response": "1인당 월 29,000원부터입니다"}
-    base = dict(email_summary="요약", meeting_ask="미팅은 언제쯤 편하실까요?", voicemail="음성")
+    objection, pricing = kb_chunk("04_objections"), kb_chunk("02_pricing")
+    sent = {"subject": "평가 시즌 현황 취합 관련", "body": "본문", "sent_at": NOW}
+    crq = [{"angle": "현재 시스템", "question": "현재 평가는 어떤 시스템으로 운영하시나요?", "listen_for": "사용 중인 제품", "fact_ids": ["F1"]},
+           {"angle": "검토 범위", "question": "검토 대상은 전사인가요, 특정 법인인가요?", "listen_for": "대상 법인과 인원"},
+           {"angle": "일정·참여자", "question": "검토 일정과 참여 담당자는 누구인가요?", "listen_for": "예산 시기"}]
+    ob_price = {"objection": "비싸다", "response": "1인당 월 6,000원부터이고 견적은 범위에 따라 다릅니다"}
+    base = dict(email_summary="요약", meeting_ask="탐색 미팅은 언제쯤 편하실까요?", voicemail="음성")
     llm = ScriptedLLM([
         LLMResponse("", [call("submit_call_script", **base, compelling_questions=crq[:2],          # 질문 부족
-                              objections=[{**ob_price, "kb_ids": ["04_objections#비싸다 / 예산이 없다"]}])]),
+                              objections=[{**ob_price, "kb_ids": [objection.id]}])]),
         LLMResponse("", [call("submit_call_script", **base, compelling_questions=crq,
                               objections=[{**ob_price, "kb_ids": []}])]),                          # 대응 근거 없음
-        LLMResponse("", [call("search_kb", query="비싸다 예산")]),
+        LLMResponse("", [call("search_kb", query=kb_query(objection))]),
         LLMResponse("", [call("submit_call_script", **base, compelling_questions=crq,               # 가격 자료 없음
-                              objections=[{**ob_price, "kb_ids": ["04_objections#비싸다 / 예산이 없다"]}])]),
-        LLMResponse("", [call("search_kb", query="가격 플랜 스타터")]),
+                              objections=[{**ob_price, "kb_ids": [objection.id]}])]),
+        LLMResponse("", [call("search_kb", query=kb_query(pricing))]),
         LLMResponse("", [call("submit_call_script", **base, compelling_questions=crq,
-                              objections=[{**ob_price, "kb_ids": ["04_objections#비싸다 / 예산이 없다", "02_pricing#플랜"]}])]),
+                              objections=[{**ob_price, "kb_ids": [objection.id, pricing.id]}])]),
     ])
     log = MemoryRunLog()
     out = run_call_script(LEAD, FACTS, SCORE, sent, llm, log)
@@ -490,14 +550,14 @@ def test_sent_phrase_matches_call_time(sent, call_at, phrase):
 
     assert sent_phrase(sent, call_at) == phrase
     s = assemble(LEAD, {"subject": "제목"}, {}, None, phrase)
-    assert s["opening"].count(f"{phrase} '제목'") == 1 and f"{phrase} 노바데스크" in s["voicemail"]
+    assert s["opening"].count(f"{phrase} '제목'") == 1 and f"{phrase} 워크핏" in s["voicemail"]
 
 
 def test_low_confidence_llm_unsubscribe_goes_to_human_and_flags_calls(repo):
     _approve_first_mail(repo)
     llm = ScriptedLLM([LLMResponse("", [call("submit_triage", classification="unsubscribe", confidence=0.75,
                                              reason="바꿀 필요를 못 느낀다고 함")])])
-    out = jobs.handle_reply("지금 쓰는 헬프데스크가 있어서요. 굳이 바꿀 필요는 못 느낍니다.", lead_id="L1", repo=repo, llm=llm)
+    out = jobs.handle_reply("지금 쓰는 인사 시스템이 있어서요. 굳이 바꿀 필요는 못 느낍니다.", lead_id="L1", repo=repo, llm=llm)
     assert out["action"] == "confirm_unsubscribe"
     lead = repo.leads["L1"]
     assert lead["status"] == "needs_human" and lead["unsubscribed_at"] is None  # 아직 멈추지 않음

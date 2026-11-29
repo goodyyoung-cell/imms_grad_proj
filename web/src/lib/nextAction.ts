@@ -30,7 +30,7 @@ export function nextAction(d: LeadDetail, now: Date = new Date()): NextAction {
       if (lastReply?.classification === "interested") return { text: "고객이 관심을 보였습니다. 인계 요약을 만들고 미팅을 제안하세요.", tone: "green" };
       return { text: `고객 답장이 있습니다${lastReply?.classification ? ` (${REPLY_CLASS[lastReply.classification].label})` : ""}. 내용을 확인하세요.`, tone: "green" };
     case "needs_human": return { text: "에이전트가 판단하지 못했습니다. 답장을 읽고 수신 거부 확정 또는 인계를 정하세요.", tone: "red" };
-    case "handed_off": return { text: "인간 SDR이 미팅 일정을 잡을 차례입니다.", tone: "violet" };
+    case "handed_off": return { text: "영업 담당자가 미팅 일정을 잡을 차례입니다.", tone: "violet" };
     case "unsubscribed": return { text: "수신 거부 상태입니다. 어떤 방법으로도 연락하지 않습니다.", tone: "gray" };
     default: return { text: "", tone: "gray" };
   }

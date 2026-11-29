@@ -10,7 +10,7 @@
   python -m sdr_agent.cli reject <message_id> --by 홍길동 --note "톤이 과함"
   python -m sdr_agent.cli calls                                 # 오늘 걸어야 할 전화와 콜 스크립트
   python -m sdr_agent.cli call-outcome <task_id> interested --by 홍길동 --received yes \
-      --meeting "다음 주 화요일 오후" --reason "12월 성수기 전 응답 지연 해소"   # 통화 결과 기록
+      --meeting "다음 주 화요일 오후" --reason "내년 1월 평가 개편 전에 현황 취합 방식 정리"   # 통화 결과 기록
   python -m sdr_agent.cli reply --from a@b.example "다음 주에 미팅 가능합니다"   # 모의 답장
   python -m sdr_agent.cli handoff <lead_id>                     # 인계 요약
   python -m sdr_agent.cli kb "가격 플랜"                         # 지식베이스 검색 확인 (DB·키 불필요)

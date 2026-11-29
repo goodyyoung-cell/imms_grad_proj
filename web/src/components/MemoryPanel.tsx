@@ -119,7 +119,7 @@ export function NoteForm({ fixedLead, onSaved, onCancel }: { fixedLead?: { id: s
       <div className="field">
         <label htmlFor={textId}>내용 (한 줄 규칙)</label>
         <textarea id={textId} rows={2} value={text} onChange={(e) => setText(e.target.value)}
-          placeholder={fixedLead ? "예: 가격 이야기는 빼고 무료 체험부터 안내한다" : "예: 제목은 30자 안으로 쓴다"} />
+          placeholder={fixedLead ? "예: 가격 이야기는 빼고 현재 운영 방식을 묻는 질문부터 시작한다" : "예: 제목은 30자 안으로 쓴다"} />
       </div>
       <div className="form-grid">
         {!fixedLead && <ScopePicker value={scope} onChange={setScope} />}

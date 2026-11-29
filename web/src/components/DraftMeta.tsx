@@ -5,9 +5,9 @@ import { FEEDBACK_KIND, FEEDBACK_SCOPE, HOOK_TYPE, SUBJECT_CHOICE } from "../lib
 import type { FeedbackApplied, Hook, Revision, SubjectChoice, SubjectOption } from "../types";
 import { Badge, Collapsible } from "./ui";
 
-/** 제목 후보를 칩으로 고른다. 후보가 없으면(오래된 메일, 답변 초안) 아무것도 그리지 않는다. */
-export function SubjectPicker({ options, choice, disabled, error, onSelect }: {
-  options: SubjectOption[]; choice: SubjectChoice; disabled?: boolean; error?: string | null; onSelect: (o: SubjectOption) => void;
+/** 제목 후보를 칩으로 고른다. 후보가 없으면(오래된 메일, 답변 초안) 아무것도 그리지 않는다. 소식 반영 후보가 빠져 있으면 생략했다고 알린다 */
+export function SubjectPicker({ options, choice, disabled, error, omittedReason, onSelect }: {
+  options: SubjectOption[]; choice: SubjectChoice; disabled?: boolean; error?: string | null; omittedReason?: string | null; onSelect: (o: SubjectOption) => void;
 }) {
   const [preview, setPreview] = useState<SubjectOption | null>(null);
   const labelId = useId();
@@ -30,8 +30,21 @@ export function SubjectPicker({ options, choice, disabled, error, onSelect }: {
         ))}
       </div>
       {preview && preview.id !== choice && <p className="subject-preview small muted">{preview.subject}</p>}
+      {!options.some((o) => o.id === "hook") && <p className="subject-skipped small muted">{omittedReason?.trim() || "소식 반영 제목은 HR 관련 소식이 없어 생략했습니다."}</p>}
       {error && <p className="notice err" role="alert">{error}</p>}
     </div>
+  );
+}
+
+/** 에이전트의 추정. 출처로 확인된 사실이 아니라서 사실 근거와 따로 보여 준다. 없으면 아무것도 그리지 않는다 */
+export function HypothesesBox({ items }: { items?: string[] | null }) {
+  const list = Array.isArray(items) ? items.filter((x): x is string => typeof x === "string" && x.trim() !== "") : [];
+  if (list.length === 0) return null;
+  return (
+    <section className="hypo-box" aria-label="에이전트의 가설">
+      <div className="hook-head"><strong>에이전트의 가설(출처로 확인되지 않음)</strong></div>
+      <ul>{list.map((x, i) => <li key={i}>{x}</li>)}</ul>
+    </section>
   );
 }
 

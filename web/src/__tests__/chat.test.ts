@@ -70,9 +70,11 @@ describe("모의 챗의 말 알아듣기", () => {
     expect(detectIntent("안녕")).toBe("help");
   });
   it("제목은 줄이고, 한 줄 규칙과 범위를 뽑는다", () => {
-    const s = shortenSubject("[노바웍스] 알테오젠 상담원별 답변 품질 차이 관련 데모 요청 건");
+    const s = shortenSubject("[워크핏] 알테오젠 합병 이후 인사정보 통합을 도와드립니다");
     expect(s.length).toBeLessThanOrEqual(28);
     expect(s).not.toContain("[");
+    expect(s).toMatch(/도와드/);
+    expect(shortenSubject("합병 후 법인별 인원 현황 집계를 도와드립니다")).toBe("합병 후 법인별 인원 현황 집계 도와드립니다");
     expect(ruleFromText("이 고객은 앞으로 가격 이야기를 빼줘")).toBe("가격 이야기를 뺀다.");
     expect(inferScope("이 고객은 앞으로 가격 이야기를 빼줘", true)).toBe("lead");
     expect(inferScope("이 업종은 앞으로 공시를 쓰지 마", true)).toBe("industry");
@@ -133,7 +135,7 @@ describe("모의 제목 선택과 메모리 API", () => {
 
   it("제목 후보를 고르면 바뀌고, 없는 후보는 400이다", async () => {
     const msgs = (await mockRequest<{ messages: Message[] }>("GET", "/admin/messages?status=pending_approval")).messages;
-    const m = msgs.find((x) => x.subject_choice === "general" && (x.subject_options?.length ?? 0) > 0)!;
+    const m = msgs.find((x) => x.subject_choice === "general" && x.subject_options?.some((o) => o.id === "hook"))!;
     const r = await mockRequest<Message>("POST", `/admin/messages/${m.id}/subject`, { option_id: "hook" });
     expect(r.subject_choice).toBe("hook");
     expect(r.subject).toBe(m.subject_options!.find((o) => o.id === "hook")!.subject);
