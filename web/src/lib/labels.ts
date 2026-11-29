@@ -39,6 +39,7 @@ export const WORKFLOW: Record<Workflow, string> = {
   reply_triage: "답장 분류",
   call_script: "콜 스크립트",
   handoff: "인계 요약",
+  learn_feedback: "피드백 학습",
 };
 
 export const SOURCE: Record<string, string> = {
@@ -167,6 +168,8 @@ export const FEEDBACK_SOURCE: Record<FeedbackSource, string> = {
   chat_web: "AI 에이전트(웹)",
   chat_slack: "AI 에이전트(Slack)",
   manual: "직접 입력",
+  learned_edit: "수정 승인에서 학습",
+  learned_reject: "반려에서 학습",
 };
 
 /** 승인 이력의 채널. 챗으로 승인·반려한 기록은 chat_web, chat_slack */

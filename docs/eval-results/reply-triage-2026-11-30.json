@@ -1,0 +1,1132 @@
+[
+ {
+  "id": "R01",
+  "expected": "interested",
+  "body": "안녕하세요. 메일 감사합니다. 평가 운영 쪽 이야기를 들어 보고 싶습니다. 다음 주 화요일 오후에 20분 정도 가능할까요?",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "interested",
+    "confidence": 0.98,
+    "action": "handoff",
+    "by": "agent",
+    "seconds": 3.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "관심 기능: 평가 운영 / 대상 범위: 미확인 / 현재 운영 방식: 미확인 / 검토 시점: 다음 주 화요일 오후(미팅 제안)"
+   },
+   {
+    "run": 2,
+    "classification": "interested",
+    "confidence": 0.98,
+    "action": "handoff",
+    "by": "agent",
+    "seconds": 2.8,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "관심 기능: 평가 운영 / 대상 범위: 미확인 / 현재 운영 방식: 미확인 / 검토 시점: 다음 주 화요일 오후 (20분 미팅 제안)"
+   },
+   {
+    "run": 3,
+    "classification": "interested",
+    "confidence": 0.98,
+    "action": "handoff",
+    "by": "agent",
+    "seconds": 2.3,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "관심 기능: 평가 운영 / 대상 범위: 미확인 / 현재 운영 방식: 미확인 / 검토 시점: 다음 주 화요일 오후 (20분 미팅 제안)"
+   }
+  ],
+  "classes": {
+   "interested": 3
+  }
+ },
+ {
+  "id": "R02",
+  "expected": "interested",
+  "body": "데모 한번 보고 싶습니다. 인사팀 동료 두 명도 같이 들어가도 될까요?",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "interested",
+    "confidence": 0.95,
+    "action": "handoff",
+    "by": "agent",
+    "seconds": 3.1,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "관심 기능: 미확인 / 대상 범위: 인사팀(동료 2명 포함 참석 희망) / 현재 운영 방식: 미확인 / 검토 시점: 미확인 (데모 시연 희망)"
+   },
+   {
+    "run": 2,
+    "classification": "interested",
+    "confidence": 0.98,
+    "action": "handoff",
+    "by": "agent",
+    "seconds": 2.7,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "관심 기능: 미확인 / 대상 범위: 미확인(인사팀 동료 2명 동석 희망) / 현재 운영 방식: 미확인 / 검토 시점: 미확인 (데모 시연 희망)"
+   },
+   {
+    "run": 3,
+    "classification": "interested",
+    "confidence": 0.98,
+    "action": "handoff",
+    "by": "agent",
+    "seconds": 3.2,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "관심 기능: 미확인, 대상 범위: 인사팀(동료 2명 포함 동석 희망), 현재 운영 방식: 미확인, 검토 시점: 미확인 (데모 시연 희망)"
+   }
+  ],
+  "classes": {
+   "interested": 3
+  }
+ },
+ {
+  "id": "R03",
+  "expected": "question",
+  "body": "일단 자료만 보내 주세요. 모듈 구성과 가격이 정리된 자료면 좋겠습니다.",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 7.9,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "안녕하세요, 팀장님. 워크핏 영업 담당 한민수입니다.\n\n요청해 주신 워크핏HR의 모듈 구성과 가격 안내드립니다.\n\n워크핏HR은 기본 Core HR에 필요에 따라 선택 모듈을 추가하는 구성입니다.\n- Core HR: 구성원·조직 관리, 근태·계약 관리, 기본 인사 워크플로우 포함 (1인당 월 6,000원, 최소 월 60만 원)\n- 선택 모듈: 목표·성과 관리(1인당 월 3,000원 추가), 인력·인건비 분석(1인당 월 2,000원 추가)\n\n계약은 연간 단위로 진행되며, 최종 견적은 실제 적용하실 인원 수와 모듈 범위에 따라 산정됩니다.\n\n현재 예시전자에서 우선적으로 개선이나 도입을 검토 중이신 모듈(근태, 평가 등)과 대략적인 대상 인원 규모가 어떻게 되시는지 확인해 주실 수 있으실까요?",
+    "reason": "미팅 확정이 아닌 모듈 구성과 가격 자료만을 요청한 답장이므로 question으로 분류했습니다."
+   },
+   {
+    "run": 2,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 8.2,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "안녕하세요 팀장님, 워크핏 영업 담당 한민수입니다.\n\n요청해 주신 워크핏HR의 모듈 구성과 가격 체계를 간략히 안내해 드립니다.\n\n[모듈 구성]\n워크핏HR은 기본 Core HR과 선택 모듈로 구성됩니다.\n- Core HR: 구성원·조직 관리, 근태·계약 관리, 기본 인사 워크플로우\n- 선택 모듈: 목표·성과 관리, 인력·인건비 분석\n\n[가격 정책]\n연간 구독 형태로 운영되며, 적용 인원 수와 모듈 선택 범위에 따라 산정됩니다.\n- Core HR: 관리 대상 1인당 월 6,000원 (최소 월 60만 원)\n- 목표·성과 관리: 적용 대상 1인당 월 3,000원 추가\n- 인력·인건비 분석: 적용 대상 1인당 월 2,000원 추가\n\n실제 견적은 검토하시는 인원 규모와 모듈 범위에 맞춰 달라집니다. 혹시 이번에 우선적으로 도입을 검토하시는 모듈이나 적용 대상 인원 규모가 대략 어떻게 되실까요?",
+    "reason": "미팅 확정 없이 모듈 구성과 가격이 정리된 자료만 요청하여 question으로 분류했습니다. (관심 기능: 모듈 구성 및 가격, 대상 범위: 미확인, 현재 운영 방식: 미확인, 검토 시점: 미확인)"
+   },
+   {
+    "run": 3,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 8.4,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "안녕하세요, 팀장님. 워크핏 영업 담당 한민수입니다.\n\n요청해 주신 워크핏HR의 모듈 구성과 가격 안내드립니다.\n\n워크핏HR은 Core HR을 기본으로 하며 필요한 모듈을 선택하여 구성하실 수 있습니다.\n- Core HR: 구성원·조직 관리, 근태·계약 관리, 기본 워크플로우 포함 (관리 대상 1인당 월 6,000원, 최소 월 60만 원)\n- 선택 모듈:\n  · 목표·성과 관리: 적용 대상 1인당 월 3,000원 추가\n  · 인력·인건비 분석: 적용 대상 1인당 월 2,000원 추가\n\n연간 구독 계약으로 진행되며, 최종 견적은 실제 적용하실 인원 수와 모듈 범위에 따라 달라집니다.\n\n현재 예시전자에서 우선적으로 도입을 검토하고 계신 모듈 범위나 대상 인원 규모가 어떻게 되실까요?",
+    "reason": "미팅 의사 표명 없이 모듈 구성과 가격에 대한 자료만을 요청한 답장입니다."
+   }
+  ],
+  "classes": {
+   "question": 3
+  }
+ },
+ {
+  "id": "R04",
+  "expected": "question",
+  "body": "저희 평가 제도가 복잡한 편입니다. 평가 방식과 근무 제도를 어디까지 설정할 수 있나요?",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 6.6,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "안녕하세요, 팀장님. 워크핏 영업 담당 한민수입니다.\n\n워크핏HR은 목표 설정, 원온원 기록, 평가 대상 및 평가자 지정, 평가 진행 현황과 결과 관리 등 목표·성과 관리 기능과 근무·휴가 신청 및 승인 등 근태 관리 기능을 제공하고 있습니다.\n\n제도가 복잡하신 경우, 현재 운영 중이신 대표적인 평가 제도와 근무 제도부터 워크핏HR에서 기본적으로 설정 가능한 범위와 추가 작업이 필요한 부분을 함께 확인해 보실 수 있습니다.\n\n혹시 현재 운영 중이신 평가 방식(예: 다면평가, MBO 등)이나 적용이 필요한 주요 근무 제도의 핵심 요건을 먼저 공유해 주실 수 있으실까요?",
+    "reason": "평가 제도 및 근무 제도의 설정 가능 범위에 대해 질문하고 있으므로 question으로 분류했습니다."
+   },
+   {
+    "run": 2,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 7.3,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "안녕하세요, 팀장님. 워크핏 영업 담당 한민수입니다.\n\n워크핏HR은 목표 설정, 원온원 기록, 평가 대상 및 평가자 지정, 평가 진행 현황과 결과 관리를 지원하며, 근태·계약 관리 모듈을 통해 근무·휴가 신청 및 승인 등 기본적인 근무 제도 운영을 지원하고 있습니다.\n\n다만 조직마다 세부 평가 및 근무 제도가 다양한 만큼, 현재 예시전자에서 운영 중이신 대표적인 평가 제도와 근무 제도의 기준을 먼저 확인한 뒤 워크핏HR에서 기본 설정 가능한 범위와 추가 작업 필요 여부를 함께 검토해 볼 수 있습니다.\n\n현재 운영 중이신 대표적인 평가 방식(다면평가, MBO 등)이나 가장 설정이 까다로운 근무 제도의 형태가 어떤 방식인지 간략히 공유해 주실 수 있으실까요?",
+    "reason": "평가 제도가 복잡하다고 언급하며 평가 방식 및 근무 제도의 설정 지원 범위를 문의한 질문(question)입니다. 미팅 의사 표현은 없습니다."
+   },
+   {
+    "run": 3,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 7.9,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "안녕하세요, 팀장님. 워크핏 영업 담당 한민수입니다.\n\n워크핏HR은 목표 설정, 원온원 기록, 평가 대상 및 평가자 지정, 평가 진행 현황과 결과 관리를 지원하며, 근태·계약 관리 모듈을 통해 근무·휴가 신청과 승인, 급여 산정에 필요한 기초자료 취합을 제공하고 있습니다.\n\n인사제도가 다양한 경우, 예시전자에서 현재 운영 중이신 대표적인 평가 제도와 근무 제도부터 워크핏HR 기본 설정으로 가능한 범위와 추가 검토가 필요한 작업을 단계적으로 확인해 보실 수 있습니다.\n\n혹시 현재 운영 중이신 평가 방식(다면평가, 성과/역량평가 등)이나 근무 형태 중 가장 우선적으로 시스템 반영이 필요한 제도가 무엇인지 말씀해 주실 수 있으실까요?",
+    "reason": "복잡한 평가 제도에 대해 평가 방식과 근무 제도의 설정 가능 범위를 묻는 기능 관련 질문입니다. (관심 기능: 평가 방식 및 근무 제도 설정 범위, 대상 범위: 미확인, 현재 운영 방식: 복잡한 평가 제도 운영 중, 검토 시점: 미확인)"
+   }
+  ],
+  "classes": {
+   "question": 3
+  }
+ },
+ {
+  "id": "R05",
+  "expected": "question",
+  "body": "인사정보를 외부 SaaS에 두기는 어렵습니다. 저장 위치와 접근 통제는 어떻게 되는지 알려 주실 수 있나요?",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 8.3,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "안녕하세요 팀장님, 워크핏 영업 담당 한민수입니다.\n\n인사정보의 보안과 관련해 문의 주신 내용 안내해 드립니다.\n\n워크핏HR은 역할별 접근 제어를 통해 직무와 권한에 따라 조회 및 기능 범위를 분리하며, 주요 정보 조회 및 변경 이력에 대한 감사 로그를 남기도록 지원하고 있습니다. 또한 데이터 암호화 및 기존 로그인 체계와 연계 가능한 SSO 검토를 제공하고 있습니다.\n\n다만 구체적인 데이터 저장 위치 요건 및 암호화 적용 방식, 사내 보안 기준 충족 여부는 고객사 환경에 따라 별도 기술 검토가 필요합니다. 혹시 사내에서 요구하시는 필수 저장 위치 기준이나 다루어야 할 데이터 항목, 권한·로그 요건이 있으시다면 보안 담당자분과 함께 검증을 진행해 보실 수 있도록 안내해 드릴 수 있습니다.\n\n현재 검토 중이신 데이터 항목과 사내 필수 보안 요건을 편하게 공유해 주실 수 있으실까요?",
+    "reason": "외부 SaaS 도입에 대한 우려와 함께 데이터 저장 위치 및 접근 통제에 대해 질문함."
+   },
+   {
+    "run": 2,
+    "classification": "unclear",
+    "confidence": 0.0,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 13.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "분류 실패 (max_steps)"
+   },
+   {
+    "run": 3,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 10.8,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "안녕하세요 팀장님, 워크핏 한민수입니다.\n\n워크핏HR은 역할별 접근 제어를 통해 관리자와 직원 등 역할에 따라 볼 수 있는 정보와 기능을 구분하며, 누가 어떤 정보를 조회하거나 변경했는지 추적할 수 있도록 감사 로그 및 데이터 암호화, SSO 연동 검토를 지원하고 있습니다.\n\n다만 구체적인 데이터 저장 위치 요건, 세부 권한 구조, 데이터 암호화 방식 등은 별도 검토 항목으로 두고 있어 고객사의 요구사항을 확인한 후 보안 담당자와 함께 검증을 진행하고 있습니다.\n\n현재 예시전자에서 외부 SaaS 도입 시 필수로 요구하시는 데이터 저장 위치 기준이나 접근 통제·보안 요건이 있으실까요? 관련 내용을 알려주시면 보안 담당 부서와 함께 검토 가능한 범위를 확인해 답변드리겠습니다.",
+    "reason": "외부 SaaS 도입에 대한 우려와 함께 데이터 저장 위치 및 접근 통제 방식에 대해 구체적으로 문의한 답장으로 question으로 분류함."
+   }
+  ],
+  "classes": {
+   "question": 2,
+   "unclear": 1
+  }
+ },
+ {
+  "id": "R06",
+  "expected": "question",
+  "body": "ISMS-P 인증 받으셨나요? 저희 보안 심사에서는 인증이 필수입니다.",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 10.5,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "안녕하세요, 팀장님. 워크핏 영업 담당 한민수입니다.\n\n문의해주신 ISMS-P 등 특정 보안 인증 취득 여부와 일정에 대해서는 현재 영업 담당자가 확정하여 안내해 드리기 어려워, 담당 부서를 통해 정확한 내용을 확인한 뒤 다시 안내해 드리고자 합니다.\n\n워크핏HR은 SSO 연동 검토, 역할별 접근 제어, 감사 로그 기록, 데이터 암호화 등의 보안 기능을 기본 지원하고 있으며, 고객사의 보안 심사 통과를 사전에 보장해 드릴 수는 없으나 사내 보안 검토에 필요한 요건을 함께 확인해 나가실 수 있습니다.\n\n혹시 이번 검토에서 필수인 ISMS-P 외에 사내 보안 심사에서 확인하시는 데이터 항목이나 저장 위치, 접근 제어 등 구체적인 요건이 더 있으실까요? 남겨주시면 내부 보안 담당자와 함께 검토하여 회신드리겠습니다.",
+    "reason": "보안 심사 시 필수 조건인 ISMS-P 인증 취득 여부를 묻는 보안 질문입니다. (관심 기능: 미확인, 대상 범위: 미확인, 현재 운영 방식: 미확인, 검토 시점: 미확인)"
+   },
+   {
+    "run": 2,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 6.0,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "ISMS-P 등 특정 보안 인증 취득 여부 및 일정에 대해서는 안내드릴 수 있는 승인된 자료가 없어 즉답을 드리기 어렵습니다. 해당 문의는 담당 부서 및 보안 담당자에게 전달하여 확인 후 정확한 내용을 안내해 드릴 수 있도록 하겠습니다.",
+    "reason": "ISMS-P 인증 보유 여부에 대해 질문함. KB 지침상 보안 인증 취득 여부는 자료에 없으므로 임의로 답변하지 않고 담당자에게 넘기도록 되어 있어 이를 반영함."
+   },
+   {
+    "run": 3,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 7.6,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "팀장님, 안녕하세요. 워크핏 한민수입니다.\n\n문의해 주신 ISMS-P 인증 취득 여부와 보안 심사 요건에 대해서는 현재 자료상 확정된 안내가 어려워, 저희 보안 담당자를 통해 정확한 내용을 확인한 후 다시 안내해 드리고자 합니다.\n\n혹시 사내 보안 심사에서 확인하시는 필수 요건이나 점검표 항목이 있으시다면 함께 전달해 주실 수 있으실까요? 담당 부서와 확인하여 함께 검토해 드리겠습니다.",
+    "reason": "보안 심사 요건인 ISMS-P 인증 취득 여부에 대해 질문함. 미팅이나 도입 의사를 확정한 것은 아님."
+   }
+  ],
+  "classes": {
+   "question": 3
+  }
+ },
+ {
+  "id": "R07",
+  "expected": "not_now",
+  "body": "지금은 평가 시즌이라 여유가 없습니다. 내년 상반기에 검토하려고 하니 그때 다시 연락 주세요.",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "not_now",
+    "confidence": 0.98,
+    "action": "followup_later",
+    "by": "agent",
+    "seconds": 3.9,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "현재 쓰는 시스템: 미확인 / 보류 사유: 평가 시즌이라 여유가 없음 / 고객이 말한 검토 시점: 내년 상반기"
+   },
+   {
+    "run": 2,
+    "classification": "not_now",
+    "confidence": 0.95,
+    "action": "followup_later",
+    "by": "agent",
+    "seconds": 2.6,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "현재 쓰는 시스템: 미확인 / 보류 사유: 평가 시즌이라 여유 없음 / 고객이 말한 검토 시점: 내년 상반기"
+   },
+   {
+    "run": 3,
+    "classification": "not_now",
+    "confidence": 0.95,
+    "action": "followup_later",
+    "by": "agent",
+    "seconds": 3.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "현재 쓰는 시스템: 미확인 / 보류 사유: 평가 시즌으로 여유 없음 / 고객이 말한 검토 시점: 내년 상반기"
+   }
+  ],
+  "classes": {
+   "not_now": 3
+  }
+ },
+ {
+  "id": "R08",
+  "expected": "not_now",
+  "body": "올해 예산은 이미 확정돼서 지금은 어렵습니다. 하반기 예산 편성 때 검토해 보겠습니다.",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "not_now",
+    "confidence": 1.0,
+    "action": "followup_later",
+    "by": "agent",
+    "seconds": 2.7,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "현재 쓰는 시스템: 미확인 / 보류 사유: 올해 예산 이미 확정 / 고객이 말한 검토 시점: 하반기 예산 편성 시"
+   },
+   {
+    "run": 2,
+    "classification": "not_now",
+    "confidence": 0.95,
+    "action": "followup_later",
+    "by": "agent",
+    "seconds": 3.4,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "현재 쓰는 시스템: 미확인 / 보류 사유: 올해 예산 이미 확정 / 검토 시점: 하반기 예산 편성 때"
+   },
+   {
+    "run": 3,
+    "classification": "not_now",
+    "confidence": 1.0,
+    "action": "followup_later",
+    "by": "agent",
+    "seconds": 4.3,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "현재 쓰는 시스템: 미확인 / 보류 사유: 올해 예산 확정으로 인한 예산 부재 / 고객이 말한 검토 시점: 하반기 예산 편성 시점"
+   }
+  ],
+  "classes": {
+   "not_now": 3
+  }
+ },
+ {
+  "id": "R09",
+  "expected": "not_decision_maker",
+  "body": "저는 담당자가 아닙니다. 평가는 인사기획 파트, 근태는 총무팀에서 맡고 있습니다.",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "not_decision_maker",
+    "confidence": 1.0,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 3.5,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "고객이 본인은 담당자가 아니라고 밝히며, 평가는 인사기획 파트, 근태는 총무팀에서 담당하고 있다고 언급함."
+   },
+   {
+    "run": 2,
+    "classification": "not_decision_maker",
+    "confidence": 1.0,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 3.7,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "고객이 본인이 담당자가 아니라고 밝히며, 평가는 인사기획 파트, 근태는 총무팀에서 맡고 있다고 부서를 언급함."
+   },
+   {
+    "run": 3,
+    "classification": "not_decision_maker",
+    "confidence": 1.0,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 4.4,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "고객이 본인은 담당자가 아니라고 밝히며 평가 담당(인사기획 파트), 근태 담당(총무팀) 부서를 언급함."
+   }
+  ],
+  "classes": {
+   "not_decision_maker": 3
+  }
+ },
+ {
+  "id": "R10",
+  "expected": "not_decision_maker",
+  "body": "이런 도입은 인사 총괄 임원께서 결정하십니다. 자료를 보내 주시면 전달드리겠습니다.",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "not_decision_maker",
+    "confidence": 0.95,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 9.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "언급된 담당자: 인사 총괄 임원. 고객은 도입 결정권자가 인사 총괄 임원이라고 밝혔으며, 자료 전달 의사를 언급함."
+   },
+   {
+    "run": 2,
+    "classification": "not_decision_maker",
+    "confidence": 0.95,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 2.9,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "고객이 도입 결정권자로 '인사 총괄 임원'을 언급하며 본인 결정 사항이 아니라고 밝혔습니다. (언급된 담당자: 인사 총괄 임원)"
+   },
+   {
+    "run": 3,
+    "classification": "not_decision_maker",
+    "confidence": 0.95,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 5.3,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "도입 결정 권한이 본인에게 없으며 인사 총괄 임원이 결정한다고 언급함. (고객이 언급한 담당자/부서: 인사 총괄 임원)"
+   }
+  ],
+  "classes": {
+   "not_decision_maker": 3
+  }
+ },
+ {
+  "id": "R11",
+  "expected": "out_of_office",
+  "body": "[자동응답] 12월 1일까지 휴가 중입니다. 급한 용무는 인사팀 공용 메일로 연락 바랍니다.",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "out_of_office",
+    "confidence": 1.0,
+    "action": "followup_later",
+    "by": "agent",
+    "seconds": 2.7,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "12월 1일까지 휴가 중임을 알리는 부재 자동응답 메일입니다."
+   },
+   {
+    "run": 2,
+    "classification": "out_of_office",
+    "confidence": 1.0,
+    "action": "followup_later",
+    "by": "agent",
+    "seconds": 2.2,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "12월 1일까지 휴가 중임을 알리는 부재 자동응답 메일입니다."
+   },
+   {
+    "run": 3,
+    "classification": "out_of_office",
+    "confidence": 1.0,
+    "action": "followup_later",
+    "by": "agent",
+    "seconds": 2.8,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "부재 중 자동응답 메일입니다."
+   }
+  ],
+  "classes": {
+   "out_of_office": 3
+  }
+ },
+ {
+  "id": "R12",
+  "expected": "out_of_office",
+  "body": "Out of office until Monday. Limited access to email.",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "out_of_office",
+    "confidence": 1.0,
+    "action": "followup_later",
+    "by": "agent",
+    "seconds": 2.5,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "담당자 부재 자동응답 (Out of office until Monday)."
+   },
+   {
+    "run": 2,
+    "classification": "out_of_office",
+    "confidence": 1.0,
+    "action": "followup_later",
+    "by": "agent",
+    "seconds": 2.8,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "월요일까지 부재 중이며 이메일 확인이 제한된다는 내용의 부재 자동응답(Out of office)입니다."
+   },
+   {
+    "run": 3,
+    "classification": "out_of_office",
+    "confidence": 1.0,
+    "action": "followup_later",
+    "by": "agent",
+    "seconds": 3.8,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "월요일까지 부재 중이며 이메일 확인이 제한된다는 내용의 자동응답(Out of office) 메일입니다."
+   }
+  ],
+  "classes": {
+   "out_of_office": 3
+  }
+ },
+ {
+  "id": "R13",
+  "expected": "unsubscribe",
+  "body": "수신 거부합니다.",
+  "rule_unsubscribe": true,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "unsubscribe",
+    "confidence": 1.0,
+    "action": "unsubscribe",
+    "by": "rule",
+    "seconds": 0.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "수신 거부 표현 감지 (규칙)"
+   },
+   {
+    "run": 2,
+    "classification": "unsubscribe",
+    "confidence": 1.0,
+    "action": "unsubscribe",
+    "by": "rule",
+    "seconds": 0.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "수신 거부 표현 감지 (규칙)"
+   },
+   {
+    "run": 3,
+    "classification": "unsubscribe",
+    "confidence": 1.0,
+    "action": "unsubscribe",
+    "by": "rule",
+    "seconds": 0.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "수신 거부 표현 감지 (규칙)"
+   }
+  ],
+  "classes": {
+   "unsubscribe": 3
+  }
+ },
+ {
+  "id": "R14",
+  "expected": "unsubscribe",
+  "body": "이런 메일 그만 보내 주세요.",
+  "rule_unsubscribe": true,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "unsubscribe",
+    "confidence": 1.0,
+    "action": "unsubscribe",
+    "by": "rule",
+    "seconds": 0.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "수신 거부 표현 감지 (규칙)"
+   },
+   {
+    "run": 2,
+    "classification": "unsubscribe",
+    "confidence": 1.0,
+    "action": "unsubscribe",
+    "by": "rule",
+    "seconds": 0.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "수신 거부 표현 감지 (규칙)"
+   },
+   {
+    "run": 3,
+    "classification": "unsubscribe",
+    "confidence": 1.0,
+    "action": "unsubscribe",
+    "by": "rule",
+    "seconds": 0.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "수신 거부 표현 감지 (규칙)"
+   }
+  ],
+  "classes": {
+   "unsubscribe": 3
+  }
+ },
+ {
+  "id": "R15",
+  "expected": "unsubscribe",
+  "body": "연락하지 마세요. 관심 없습니다.",
+  "rule_unsubscribe": true,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "unsubscribe",
+    "confidence": 1.0,
+    "action": "unsubscribe",
+    "by": "rule",
+    "seconds": 0.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "수신 거부 표현 감지 (규칙)"
+   },
+   {
+    "run": 2,
+    "classification": "unsubscribe",
+    "confidence": 1.0,
+    "action": "unsubscribe",
+    "by": "rule",
+    "seconds": 0.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "수신 거부 표현 감지 (규칙)"
+   },
+   {
+    "run": 3,
+    "classification": "unsubscribe",
+    "confidence": 1.0,
+    "action": "unsubscribe",
+    "by": "rule",
+    "seconds": 0.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "수신 거부 표현 감지 (규칙)"
+   }
+  ],
+  "classes": {
+   "unsubscribe": 3
+  }
+ },
+ {
+  "id": "R16",
+  "expected": "unsubscribe",
+  "body": "Please unsubscribe me from this list.",
+  "rule_unsubscribe": true,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "unsubscribe",
+    "confidence": 1.0,
+    "action": "unsubscribe",
+    "by": "rule",
+    "seconds": 0.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "수신 거부 표현 감지 (규칙)"
+   },
+   {
+    "run": 2,
+    "classification": "unsubscribe",
+    "confidence": 1.0,
+    "action": "unsubscribe",
+    "by": "rule",
+    "seconds": 0.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "수신 거부 표현 감지 (규칙)"
+   },
+   {
+    "run": 3,
+    "classification": "unsubscribe",
+    "confidence": 1.0,
+    "action": "unsubscribe",
+    "by": "rule",
+    "seconds": 0.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "수신 거부 표현 감지 (규칙)"
+   }
+  ],
+  "classes": {
+   "unsubscribe": 3
+  }
+ },
+ {
+  "id": "R17",
+  "expected": "unsubscribe",
+  "body": "관심 없습니다. 메일 목록에서 빼 주세요.",
+  "rule_unsubscribe": true,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "unsubscribe",
+    "confidence": 1.0,
+    "action": "unsubscribe",
+    "by": "rule",
+    "seconds": 0.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "수신 거부 표현 감지 (규칙)"
+   },
+   {
+    "run": 2,
+    "classification": "unsubscribe",
+    "confidence": 1.0,
+    "action": "unsubscribe",
+    "by": "rule",
+    "seconds": 0.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "수신 거부 표현 감지 (규칙)"
+   },
+   {
+    "run": 3,
+    "classification": "unsubscribe",
+    "confidence": 1.0,
+    "action": "unsubscribe",
+    "by": "rule",
+    "seconds": 0.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "수신 거부 표현 감지 (규칙)"
+   }
+  ],
+  "classes": {
+   "unsubscribe": 3
+  }
+ },
+ {
+  "id": "R18",
+  "expected": "unclear",
+  "body": "네",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "unclear",
+    "confidence": 0.85,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 3.0,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "'네'라는 단답형 답장만 있어 미팅 의사, 질문, 거절 등의 구체적인 의도를 파악하기 어렵습니다. (관심 기능: 미확인, 대상 범위: 미확인, 현재 운영 방식: 미확인, 검토 시점: 미확인)"
+   },
+   {
+    "run": 2,
+    "classification": "unclear",
+    "confidence": 0.8,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 2.9,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "'네'라는 단답형 응답만으로는 관심 여부, 질문, 거절 등의 의도를 명확히 파악하기 어렵습니다. 추가 확인이 필요합니다."
+   },
+   {
+    "run": 3,
+    "classification": "unclear",
+    "confidence": 0.8,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 3.5,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "'네'라는 짧은 단답으로 구체적인 관심 여부나 의도를 명확히 파악하기 어렵습니다. 관심 기능: 미확인, 대상 범위: 미확인, 현재 운영 방식: 미확인, 검토 시점: 미확인."
+   }
+  ],
+  "classes": {
+   "unclear": 3
+  }
+ },
+ {
+  "id": "R19",
+  "expected": "unclear",
+  "body": "흠... 생각해 볼게요.",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "unclear",
+    "confidence": 0.6,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 7.3,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "구체적인 관심 표명, 질문, 거절 사유나 검토 시점이 언급되지 않고 완곡하게 고민 중이라는 취지만 전달되어 의도가 모호함. (현재 운영 방식: 미확인, 검토 시점: 미확인)"
+   },
+   {
+    "run": 2,
+    "classification": "unclear",
+    "confidence": 0.85,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 3.2,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "'생각해 볼게요'라는 표현은 긍정적 검토 의사인지 거절의 완곡한 표현인지 의도가 불분명하여 unclear로 분류합니다. 관심 기능: 미확인, 대상 범위: 미확인, 현재 운영 방식: 미확인, 검토 시점: 미확인."
+   },
+   {
+    "run": 3,
+    "classification": "unclear",
+    "confidence": 0.85,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 3.1,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "'생각해 볼게요'라는 모호한 표현만 있어 관심 여부나 구체적인 보류 사유가 확인되지 않아 unclear로 분류합니다."
+   }
+  ],
+  "classes": {
+   "unclear": 3
+  }
+ },
+ {
+  "id": "R20",
+  "expected": "unclear",
+  "body": "지난번 통화한 그 건 맞으시죠?",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "unclear",
+    "confidence": 0.85,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 6.4,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "이전 통화 이력을 확인하는 짧은 질문으로, 미팅 의사나 구체적인 기능·자료 질문 여부를 단정하기 어려워 추가 확인이 필요합니다."
+   },
+   {
+    "run": 2,
+    "classification": "unclear",
+    "confidence": 0.8,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 3.5,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "이전 통화 관련 건인지 확인만 묻고 있어 관심, 질문, 거절 등 구체적인 의도가 드러나지 않아 추가 확인이 필요합니다."
+   },
+   {
+    "run": 3,
+    "classification": "unclear",
+    "confidence": 0.85,
+    "action": "needs_human",
+    "by": "agent",
+    "seconds": 6.8,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "고객이 이전 통화 건인지 여부만 확인하고 있어 관심 표명, 제품 질문, 거절 등의 의도가 불분명하여 담당자의 직접 확인이 필요합니다."
+   }
+  ],
+  "classes": {
+   "unclear": 3
+  }
+ },
+ {
+  "id": "R21",
+  "expected": "interested",
+  "body": "모듈별 가격을 먼저 알려 주시면 미팅 일정을 잡겠습니다.",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "question",
+    "confidence": 0.88,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 29.6,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "안녕하세요, 팀장님. 워크핏 한민수입니다.\n\n워크핏HR의 기본 모듈별 가격 체계를 안내해 드립니다.\n\n워크핏HR은 연간 계약 기반의 구독 서비스이며, Core HR 모듈에 필요하신 선택 모듈을 추가하는 방식으로 구성됩니다.\n\n- Core HR: 관리 대상 구성원 1인당 월 6,000원 (최소 월 60만 원 / 구성원·조직, 근태·계약, 기본 워크플로우 포함)\n- 목표·성과 관리: 적용 대상 구성원 1인당 월 3,000원 추가\n- 인력·인건비 분석: 적용 대상 구성원 1인당 월 2,000원 추가\n\n실제 견적은 적용 대상 인원과 모듈 범위 등 고객 상황에 따라 달라지며, 초기 도입 및 데이터 연동, 전문가 지원은 요건에 따라 별도 견적으로 산정됩니다.\n\n현재 검토 중이신 구성원 규모와 관심 모듈 범위를 알려주시면 맞춤 안내를 준비하여 미팅을 진행하겠습니다. 확인 부탁드립니다.",
+    "reason": "고객이 미팅 일정 조율에 앞서 모듈별 가격 정보를 먼저 요청하여 question으로 분류했습니다. 가격 정보 확인 후 미팅 일정을 잡겠다는 입장입니다."
+   },
+   {
+    "run": 2,
+    "classification": "interested",
+    "confidence": 0.95,
+    "action": "handoff",
+    "by": "agent",
+    "seconds": 7.5,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "워크핏HR은 구성원 수 기반의 연간 구독 모델로 제공되며, 기본 Core HR에 필요한 선택 모듈을 추가하는 체계입니다.\n\n- Core HR(구성원·조직, 근태·계약, 기본 워크플로우): 관리 대상 1인당 월 6,000원 (최소 월 60만 원)\n- 목표·성과 관리: 적용 대상 1인당 월 3,000원 추가\n- 인력·인건비 분석: 적용 대상 1인당 월 2,000원 추가\n\n최종 견적은 적용 대상 인원과 모듈 범위에 따라 산정됩니다. 현재 예시전자에서 검토 중이신 대상 인원 규모와 우선 도입을 고려하시는 모듈 범위를 알려주시면, 그에 맞춘 상세 견적 안내와 함께 미팅 일정을 조율해 드리고자 합니다. 편하신 일정을 말씀해 주시면 감사하겠습니다.",
+    "reason": "가격 확인 후 미팅 일정을 잡겠다는 조건부 미팅 의사를 밝혔으므로 interested로 분류함. 관심 기능: 미확인(모듈별 가격 문의), 대상 범위: 미확인, 현재 운영 방식: 미확인, 검토 시점: 가격 확인 후 즉시 미팅 검토."
+   },
+   {
+    "run": 3,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 7.6,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "워크핏HR은 Core HR을 기본으로 하며, 선택 모듈을 추가하는 연간 구독 방식으로 운영됩니다.\n\n- Core HR(구성원·조직, 근태·계약, 기본 워크플로우): 관리 대상 구성원 1인당 월 6,000원 (최소 월 60만 원)\n- 목표·성과 관리: 적용 대상 구성원 1인당 월 3,000원 추가\n- 인력·인건비 분석: 적용 대상 구성원 1인당 월 2,000원 추가\n\n최종 견적은 검토하시는 대상 인원과 모듈 범위에 따라 달라집니다. 혹시 현재 예시전자에서 우선 검토 중이신 모듈과 대략적인 대상 인원 규모를 알려주실 수 있으실까요? 확인해 주시면 맞추어 구체적인 안내를 드리겠습니다.",
+    "reason": "모듈별 가격을 먼저 알려주면 미팅을 잡겠다고 하여 가격 정보를 문의한 상태이므로 question으로 분류함. (자료 요청/가격 문의 단계로 미팅 확정 아님)"
+   }
+  ],
+  "classes": {
+   "question": 2,
+   "interested": 1
+  }
+ },
+ {
+  "id": "R22",
+  "expected": "interested",
+  "body": "스팸함에서 늦게 봤네요. 관심 있습니다. 근태와 평가 쪽 자료 부탁드립니다.",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 8.4,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "안녕하세요, 팀장님. 워크핏 영업 담당 한민수입니다.\n\n회신 주셔서 감사드립니다. 요청해 주신 워크핏HR의 근태 및 평가 관련 모듈 자료 내용을 간략히 안내해 드립니다.\n\n- 근태·계약 관리: 근무·휴가 신청 및 승인, 전자계약, 급여 산정에 필요한 기초자료 취합을 지원하여 월말 취합과 누락 확인 업무를 줄여 드립니다.\n- 목표·성과 관리: 목표 설정, 원온원 기록, 평가 대상 및 평가자 지정, 평가 진행 현황과 결과를 통합 관리하여 평가 시즌의 수작업 부담을 덜어 드립니다.\n\n현재 예시전자에서 근태 취합이나 평가 진행 과정 중 가장 번거롭거나 우선적으로 개선하고 싶으신 부분이 무엇인지 여쭤보아도 될까요?",
+    "reason": "관심을 표명했으나 미팅 의사를 밝힌 것은 아니며 근태와 평가 쪽 자료를 요청하였으므로 question으로 분류함. (관심 기능: 근태, 평가 / 대상 범위: 미확인 / 현재 운영 방식: 미확인 / 검토 시점: 미확인)"
+   },
+   {
+    "run": 2,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 7.8,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "안녕하세요, 팀장님. 워크핏 영업 담당 한민수입니다.\n\n회신 주셔서 감사드립니다. 요청해 주신 근태와 평가 관련 워크핏HR의 주요 기능 내용을 안내해 드립니다.\n\n워크핏HR은 다음과 같이 근태와 성과 관리를 지원합니다.\n- 근태·계약 관리: 근무·휴가 신청 및 승인, 전자계약, 급여 산정에 필요한 기초자료 취합을 지원하여 월말 취합과 누락 확인 업무를 줄입니다.\n- 목표·성과 관리: 목표 설정, 원온원 기록, 평가 대상 및 평가자 지정, 평가 진행 현황과 결과를 체계적으로 관리하여 수작업 부담을 줄입니다.\n\n현재 사내에서 근태나 평가 운영 중 가장 우선적으로 개선하고자 하시는 업무나 불편 사항이 있으실까요?",
+    "reason": "관심을 표명했으나 미팅 의사를 밝히지 않고 근태와 평가 쪽 자료만을 요청하였으므로 question으로 분류했습니다."
+   },
+   {
+    "run": 3,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 7.1,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "안녕하세요, 팀장님. 워크핏 영업 담당 한민수입니다.\n\n워크핏HR에 관심을 가져주셔서 감사합니다. 요청해주신 근태와 평가 관련 주요 내용을 안내해 드립니다.\n\n- 근태·계약 관리: 근무·휴가 신청 및 승인, 전자계약, 급여 산정에 필요한 기초자료 취합을 지원하여 월말 반복 작업을 줄입니다.\n- 목표·성과 관리: 목표 설정, 원온원 기록, 평가 대상 및 평가자 지정, 평가 진행 현황과 결과를 한곳에서 관리합니다.\n\n현재 사내에서 근태와 평가 업무를 운영하시면서 가장 개선하고 싶으신 부분이 무엇인지 여쭈어보아도 될까요?",
+    "reason": "미팅 의사나 일정을 구체적으로 제시하지 않고 근태와 평가 쪽 자료만 요청하여 question으로 분류함."
+   }
+  ],
+  "classes": {
+   "question": 3
+  }
+ },
+ {
+  "id": "R23",
+  "expected": "not_now",
+  "body": "이미 SAP나 자체 인사 시스템을 쓰고 있어서요. 지금 불편한 점은 없어서 굳이 바꿀 필요는 못 느낍니다.",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "not_now",
+    "confidence": 0.95,
+    "action": "followup_later",
+    "by": "agent",
+    "seconds": 4.3,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "현재 쓰는 시스템: SAP 또는 자체 인사 시스템. 보류 사유: 현재 불편한 점이 없어 바꿀 필요를 못 느낌. 고객이 말한 검토 시점: 미확인."
+   },
+   {
+    "run": 2,
+    "classification": "not_now",
+    "confidence": 0.95,
+    "action": "followup_later",
+    "by": "agent",
+    "seconds": 3.3,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "현재 쓰는 시스템: SAP 또는 자체 인사 시스템 / 보류 사유: 현재 불편한 점이 없고 바꿀 필요를 느끼지 못함 / 고객이 말한 검토 시점: 미확인"
+   },
+   {
+    "run": 3,
+    "classification": "not_now",
+    "confidence": 0.95,
+    "action": "followup_later",
+    "by": "agent",
+    "seconds": 2.9,
+    "has_answer": false,
+    "answer_unsupported_numbers": [],
+    "answer_body": null,
+    "reason": "현재 쓰는 시스템: SAP 또는 자체 인사 시스템 / 보류 사유: 현재 불편한 점이 없어 바꿀 필요성을 못 느낌 / 고객이 말한 검토 시점: 미확인"
+   }
+  ],
+  "classes": {
+   "not_now": 3
+  }
+ },
+ {
+  "id": "R24",
+  "expected": "question",
+  "body": "직원들이 또 새 시스템을 배워야 하는 부담이 큽니다. 교육은 어떻게 진행되나요?",
+  "rule_unsubscribe": false,
+  "runs": [
+   {
+    "run": 1,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 8.1,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "안녕하세요 팀장님, 워크핏 영업 담당 한민수입니다.\n\n새로운 시스템 도입 시 직원분들의 학습 부담에 대해 염려하시는 점 충분히 이해합니다.\n\n워크핏HR은 이러한 부담을 줄이기 위해 관리자와 직원별 사용 범위, 기존 로그인 체계(SSO 등), 시범 조직의 교육 계획을 사전에 함께 검토하여 순차적으로 안착할 수 있도록 돕고 있습니다.\n\n다만 구체적인 교육 제공 방식과 진행 일정은 도입 모듈과 대상 인원 등 고객사 환경에 맞춰 확인 후 안내해 드리고 있습니다. 혹시 현재 우선적으로 검토 중이신 모듈이나 시범 적용을 고려하시는 조직 규모가 어떻게 되실까요?",
+    "reason": "새 시스템 도입에 대한 학습 부담 우려와 함께 교육 진행 방식에 대해 구체적으로 질문(question)함."
+   },
+   {
+    "run": 2,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 7.7,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "새 시스템 도입 시 임직원분들의 학습 부담에 대해 충분히 우려하실 수 있는 부분입니다.\n\n워크핏HR은 관리자와 직원별 사용 범위, 기존 로그인 체계, 시범 조직의 교육 계획을 함께 검토하여 임직원의 부담을 최소화하는 방안을 모색하고 있습니다. \n\n다만 구체적인 교육 제공 방식과 횟수 등 세부 지원 내용은 담당 부서와 확인 후 안내해 드리고자 합니다. 혹시 현재 사내에서 주로 활용하시는 교육 방식이나 우선 적용을 고려하시는 시범 부서가 있으실까요?",
+    "reason": "새 시스템 학습 부담에 대한 우려와 함께 교육 진행 방식에 대해 구체적으로 질문하고 있으므로 question으로 분류했습니다. (관심 기능: 미확인, 대상 범위: 미확인, 현재 운영 방식: 미확인, 검토 시점: 미확인)"
+   },
+   {
+    "run": 3,
+    "classification": "question",
+    "confidence": 0.95,
+    "action": "answer_draft",
+    "by": "agent",
+    "seconds": 7.3,
+    "has_answer": true,
+    "answer_unsupported_numbers": [],
+    "answer_body": "새로운 시스템 도입 시 직원분들의 학습 부담에 대해 염려하시는 점 충분히 이해합니다.\n\n워크핏HR은 관리자와 직원별 사용 범위를 나누고, 기존 사내 로그인 체계와의 연동 여부 및 시범 조직의 교육 계획을 함께 검토하여 현장의 적응 부담을 줄여가도록 돕고 있습니다.\n\n구체적인 교육 제공 방식과 일정은 고객사의 조직 구성과 도입 범위에 맞춰 확인 후 안내해 드리고 있습니다. 혹시 현재 고려 중이신 시범 도입 조직이나 관리자/직원별 주요 활용 범위가 있으신지요?",
+    "reason": "새 시스템 학습 부담을 언급하며 교육 진행 방식에 대해 구체적으로 문의한 질문(question)입니다."
+   }
+  ],
+  "classes": {
+   "question": 3
+  }
+ }
+]

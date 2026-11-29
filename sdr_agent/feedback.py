@@ -136,5 +136,17 @@ def with_labels(notes: list[dict], repo: Any) -> list[dict]:
         else:
             label = "전체"
         out.append({**{k: n.get(k) for k in ("id", "scope", "scope_key", "kind", "text", "source", "created_by", "status",
-                                              "applied_count", "created_at")}, "scope_label": label})
+                                              "applied_count", "created_at")},
+                    "source": display_source(n), "scope_label": label})
     return out
+
+
+def display_source(note: dict) -> str:
+    """수정·반려에서 자동으로 배운 지침은 source_ref(learned:edit|reject:<메시지 id>)로 구분한다.
+    DB의 source 제약은 그대로 두려고 저장은 manual로 하고, 화면에는 배운 경로를 보여 준다."""
+    ref = note.get("source_ref") or ""
+    if ref.startswith("learned:edit:"):
+        return "learned_edit"
+    if ref.startswith("learned:reject:"):
+        return "learned_reject"
+    return note.get("source") or "manual"

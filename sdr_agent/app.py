@@ -459,7 +459,7 @@ def admin_calls(due_only: bool = True, repo: Repo = Depends(get_repo)) -> dict:
 @app.get("/admin/runs", dependencies=auth)
 def admin_runs(lead_id: str | None = None, workflow: str | None = None, limit: int = 50,
                repo: Repo = Depends(get_repo)) -> dict:
-    """에이전트 실행 기록 (최근 순). workflow: research | draft | reply_triage | call_script | handoff"""
+    """에이전트 실행 기록 (최근 순). workflow: research | draft | reply_triage | call_script | handoff | learn_feedback"""
     return {"runs": _with_lead(repo.list_runs(lead_id=lead_id, workflow=workflow, limit=min(limit, 200)), repo)}
 
 

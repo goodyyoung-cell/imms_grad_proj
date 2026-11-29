@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
@@ -33,7 +34,8 @@ from .notify import notify
 from .outbox import Sender, get_sender
 from .toolkit.dart import DartClient
 from .toolkit.news import GoogleNewsClient, NaverNewsClient
-from .workflows.draft import compose_body, run_draft, run_rewrite
+from .workflows.draft import compose_body, run_draft, run_rewrite, strip_generated_tail
+from .workflows.learn_feedback import run_extract_lessons
 from .workflows.call_script import render_text as render_call_script
 from .workflows.call_script import run_call_script, sent_phrase
 from .workflows.handoff import render_text, run_handoff
@@ -324,7 +326,10 @@ def decide_message(
         repo.update_message(message_id, {"status": "rejected"})
         repo.set_status(msg["lead_id"], "needs_human")
         _close_card_if_outside_slack(repo, s, msg, "반려", decided_by, channel)
-        return {"message_id": message_id, "status": "rejected"}
+        out = {"message_id": message_id, "status": "rejected"}
+        _learn_after_decision(out, msg, "reject", decided_by, channel, after=None, reason_code=reason_code, note=note,
+                              s=s, repo=repo, llm=llm, new_log=new_log)
+        return out
 
     fields: dict[str, Any] = {"status": "approved"}
     if chosen:
@@ -342,7 +347,75 @@ def decide_message(
         except Exception as exc:  # 콜 스크립트 실패가 발송 결과를 바꾸지 않게
             logger.exception("콜 과제 생성 실패: %s", message_id)
             out["call_task"] = {"status": "failed", "error": f"{type(exc).__name__}: {exc}"}
+    if decision == "edited":
+        _learn_after_decision(out, msg, "edit", decided_by, channel, after=edited_body, reason_code=None, note=note,
+                              s=s, repo=repo, llm=llm, new_log=new_log)
     return out
+
+
+# 사람이 따로 쓴 말이 아닌 기본 메모. 피드백으로 보지 않는다
+_DEFAULT_NOTES = {"Slack에서 결정", "챗에서 지시"}
+
+
+def _human_note(note: str | None, label: str | None) -> str | None:
+    t = (note or "").strip()
+    if t in _DEFAULT_NOTES:
+        return None
+    if label and t.startswith(label):  # 관리 화면은 '사유 이름: 메모'로 합쳐 보낸다
+        t = t[len(label):].lstrip(": ").strip()
+    return t or None
+
+
+def learn_from_feedback(message_id: str, source: str, decided_by: str, *, before: str | None, after: str | None,
+                        reason_code: str | None = None, note: str | None = None, settings: Settings | None = None,
+                        repo: Any = None, llm: LLM | None = None, new_log: NewLog | None = None) -> dict[str, Any]:
+    """수정 승인(edit)이나 반려(reject)에서 일반적인 작성 지침을 뽑아 피드백 메모리(전체 범위)에 저장한다.
+    저장한 지침은 다음 초안·답변·통화 스크립트에 기존 경로로 들어간다. 학습이 실패해도 결정은 그대로라 예외를 내지 않는다."""
+    s = settings or load_settings()
+    try:
+        repo, new_log = _wire(s, repo, new_log)
+        label = REASON_CODES.get(reason_code or "")
+        human = _human_note(note, label)
+        if source == "reject" and reason_code == "wrong_target" and not human:
+            return {"status": "skipped", "reason": "글쓰기와 무관한 반려", "lessons": []}
+        if source == "edit" and strip_generated_tail(before or "") == strip_generated_tail(after or ""):
+            return {"status": "skipped", "reason": "본문이 바뀌지 않음", "lessons": []}
+        try:
+            llm = llm or get_llm(None, s)
+        except (RuntimeError, ValueError):
+            return {"status": "skipped", "reason": "LLM을 쓸 수 없음", "lessons": []}
+        msg = repo.get_message(message_id)
+        lead = repo.get_lead(msg["lead_id"])
+        existing = [n["text"] for n in repo.list_feedback(scope="global", status="active", limit=50)]
+        banned = [lead.get("company_name"), lead.get("name")]
+        result = run_extract_lessons(source, llm, new_log(), before=before, after=after, reason=label, note=human,
+                                     existing=existing, banned_terms=banned, lead_id=msg["lead_id"])
+        saved = []
+        for item in result["lessons"]:
+            try:
+                text = feedback_mod.sanitize(item["text"])
+            except feedback_mod.FeedbackError:
+                continue
+            row = repo.insert_feedback({"scope": "global", "scope_key": None, "kind": item["kind"], "text": text,
+                                        "source": "manual", "source_ref": f"learned:{source}:{message_id}",
+                                        "created_by": decided_by})
+            saved.append({"id": row["id"], "text": text, "kind": item["kind"]})
+        return {"status": "saved" if saved else "nothing", "run_id": result["run_id"], "lessons": saved}
+    except Exception as exc:
+        logger.exception("피드백 학습 실패 (결정에는 영향 없음): %s", message_id)
+        return {"status": "failed", "error": f"{type(exc).__name__}: {exc}", "lessons": []}
+
+
+def _learn_after_decision(out: dict, msg: dict, source: str, decided_by: str, channel: str, *, after: str | None,
+                          reason_code: str | None, note: str | None, s: Settings, repo: Any, llm: LLM | None,
+                          new_log: NewLog | None) -> None:
+    """결정을 마친 뒤 지침을 배운다. Slack은 3초 안에 답해야 하므로 뒤에서 돌리고, 나머지는 결과를 응답에 싣는다."""
+    run = lambda: learn_from_feedback(msg["id"], source, decided_by, before=msg.get("body"), after=after,  # noqa: E731
+                                      reason_code=reason_code, note=note, settings=s, repo=repo, llm=llm, new_log=new_log)
+    if channel == "slack":
+        threading.Thread(target=run, daemon=True).start()
+    else:
+        out["learned"] = run()
 
 
 def _close_card_if_outside_slack(repo: Any, s: Settings, msg: dict[str, Any], outcome: str, by: str, channel: str) -> None:

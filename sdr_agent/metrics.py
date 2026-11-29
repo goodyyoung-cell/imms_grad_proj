@@ -28,7 +28,7 @@ TASKS = {
 TASK_WORKFLOW = {"research": "research", "draft": "draft", "handoff": "handoff", "reply_triage": "reply_triage"}
 # 라벨이 이 문구로 시작하는 수작업 기록은 실측이 아니라 가정한 값(가상 추정)이다
 VIRTUAL_LABEL_PREFIX = "가상 추정"
-BASELINE_SOURCE_LABELS = {"virtual": "가상 추정(실측 아님)", "measured": "실측", "mixed": "가상 추정과 실측 혼합"}
+BASELINE_SOURCE_LABELS = {"virtual": "가상 추정(실측 아님)", "measured": "측정", "mixed": "가상 추정과 측정 혼합"}
 
 
 def _dt(value: Any) -> datetime | None:
@@ -207,7 +207,7 @@ LABELS_CHANNEL = {"admin": "관리 화면", "slack": "Slack 버튼", "cli": "CLI
 LABELS_CLASS = {"interested": "관심 표명", "question": "질문", "not_now": "나중에", "not_decision_maker": "결정권자 아님",
                 "out_of_office": "부재 자동응답", "unsubscribe": "수신 거부", "unclear": "불명확", "unclassified": "미분류"}
 LABELS_WORKFLOW = {"research": "기업 리서치", "draft": "메일 초안", "reply_triage": "답장 분류", "handoff": "인계 요약",
-                   "call_script": "콜 스크립트", "chat": "챗"}
+                   "call_script": "콜 스크립트", "chat": "챗", "learn_feedback": "피드백 학습"}
 LABELS_OUTCOME = {"interested": "관심(미팅 의사)", "not_now": "나중에", "needs_info": "자료 필요", "no_answer": "부재중",
                   "voicemail": "음성 메시지", "wrong_contact": "담당자 아님", "unsubscribe": "연락 거부"}
 

@@ -81,7 +81,7 @@ POST /auth/login
 | `POST /admin/leads/{id}/unsubscribe` | `{"note"?}` | 담당자가 수신 거부 확정. 남은 메일·전화 자동 취소 |
 | `POST /admin/leads/import` | multipart: `file`(CSV·xlsx) 또는 `google_sheet`, `dry_run`(기본 true) | 미리보기 → 확인 후 `dry_run=false`로 다시 |
 
-### 시연용 동작 (LLM 비용이 드니 버튼에는 "실행" 확인을 둔다)
+### 시연용 동작 (버튼에는 "실행" 확인을 둔다)
 
 | 요청 | 본문 | 설명 |
 |------|------|------|

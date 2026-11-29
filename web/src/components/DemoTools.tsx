@@ -5,7 +5,7 @@ import { useToast } from "../toast";
 import type { LeadDetail } from "../types";
 import { Collapsible, ConfirmButton } from "./ui";
 
-/** 시연·점검용 동작. LLM 비용이 드니 한 번 더 확인한 뒤 실행한다. */
+/** 시연·점검용 동작. 에이전트를 직접 실행하므로 한 번 더 확인한 뒤 실행한다. */
 export function DemoTools({ detail }: { detail: LeadDetail }) {
   const toast = useToast();
   const id = detail.lead.id;
@@ -20,7 +20,7 @@ export function DemoTools({ detail }: { detail: LeadDetail }) {
   });
   return (
     <Collapsible title="시연 도구 (에이전트 직접 실행)">
-      <p className="muted small">실제 LLM을 호출하므로 비용이 듭니다. 한 건씩 실행합니다.</p>
+      <p className="muted small">에이전트를 직접 실행합니다. 한 건씩 실행합니다.</p>
       <div className="tool-row">
         <ConfirmButton label="리서치 실행" confirmLabel="실행" onConfirm={() => act.run("research")} disabled={act.busy} />
         <ConfirmButton label="첫 메일 초안 만들기" confirmLabel="실행" onConfirm={() => act.run("draft")} disabled={act.busy} />

@@ -2,7 +2,7 @@ import { fmtCount, fmtHours, fmtPct, fmtSpan, manualHeader, timeSaving } from ".
 import type { Metrics } from "../types";
 import { Badge, Card } from "./ui";
 
-/** 사람이 직접 했을 때와 비교한 AI 에이전트의 시간 절감. 수작업 기준이 가상 추정이면 그렇게 밝힌다. */
+/** 사람이 직접 했을 때와 비교한 AI 에이전트의 시간 절감. 수작업 기준에 가정한 값이 들어 있으면 그렇게 밝힌다. */
 export function TimeSavingCard({ metrics }: { metrics: Metrics | undefined }) {
   const t = timeSaving(metrics);
   if (!t) return null;

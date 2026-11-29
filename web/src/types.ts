@@ -5,7 +5,7 @@ export type LeadStatus =
   | "replied" | "needs_human" | "handed_off" | "unsubscribed";
 
 export type MessageStatus = "pending_approval" | "approved" | "sent" | "rejected" | "cancelled";
-export type Workflow = "research" | "draft" | "reply_triage" | "call_script" | "handoff";
+export type Workflow = "research" | "draft" | "reply_triage" | "call_script" | "handoff" | "learn_feedback";
 export type Outcome = "interested" | "not_now" | "needs_info" | "no_answer" | "voicemail" | "wrong_contact" | "unsubscribe";
 export type ReplyClass = "interested" | "question" | "not_now" | "not_decision_maker" | "out_of_office" | "unsubscribe" | "unclear";
 
@@ -49,7 +49,7 @@ export interface Revision { at: string; by: string; instruction: string; subject
 
 export type FeedbackScope = "lead" | "industry" | "global";
 export type FeedbackKind = "tone" | "length" | "topic" | "avoid" | "cta" | "other";
-export type FeedbackSource = "chat_web" | "chat_slack" | "manual";
+export type FeedbackSource = "chat_web" | "chat_slack" | "manual" | "learned_edit" | "learned_reject";
 export type FeedbackStatus = "active" | "archived";
 
 export interface FeedbackApplied { id: string; scope: FeedbackScope; scope_key: string | null; scope_label: string; kind: FeedbackKind; text: string }
@@ -306,7 +306,7 @@ export interface PerLead {
   saved_s?: number | null; saved_pct?: number | null; hours_saved_per_100_leads?: number | null;
 }
 
-/** virtual: 모두 가상 추정, measured: 모두 실측, mixed: 섞여 있음, null: 기록 없음 */
+/** virtual: 모두 가정한 값, measured: 모두 측정값, mixed: 섞여 있음, null: 기록 없음 */
 export type BaselineSource = "virtual" | "measured" | "mixed";
 export interface BaselineInfo { source: BaselineSource | null; n: number }
 

@@ -113,7 +113,7 @@ export const api = {
   baseline: () => request<Baseline>("GET", "/admin/baseline"),
   addBaseline: (b: { task: string; minutes: number; label?: string }) => request<Record<string, unknown>>("POST", "/admin/baseline", b),
 
-  // 시연용. LLM 비용이 드니 화면에서 확인을 받고 부른다.
+  // 시연용. 화면에서 확인을 받고 부른다.
   research: (leadId: string) =>
     request<Record<string, unknown>>("POST", "/jobs/research", { lead_ids: [leadId], trigger: "manual" }),
   draft: (leadId: string) =>
