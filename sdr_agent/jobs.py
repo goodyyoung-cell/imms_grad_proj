@@ -322,6 +322,7 @@ def decide_message(
     if decision == "rejected":
         repo.update_message(message_id, {"status": "rejected"})
         repo.set_status(msg["lead_id"], "needs_human")
+        _close_card_if_outside_slack(repo, s, msg, "반려", decided_by, channel)
         return {"message_id": message_id, "status": "rejected"}
 
     fields: dict[str, Any] = {"status": "approved"}
@@ -332,6 +333,8 @@ def decide_message(
         fields["body"] = apply_footer(edited_body, s, msg["lead_id"])
     repo.update_message(message_id, fields)
     out = send_message(message_id, repo=repo, sender=sender, settings=s)
+    _close_card_if_outside_slack(repo, s, {**msg, **fields}, {"sent": "승인 후 발송(샌드박스)", "cancelled": "취소"}.get(out["status"], out["status"]),
+                                 decided_by, channel)
     if out["status"] == "sent" and msg["kind"] == "initial":
         try:
             out["call_task"] = create_call_task(message_id, settings=s, repo=repo, llm=llm, new_log=new_log)
@@ -339,6 +342,26 @@ def decide_message(
             logger.exception("콜 과제 생성 실패: %s", message_id)
             out["call_task"] = {"status": "failed", "error": f"{type(exc).__name__}: {exc}"}
     return out
+
+
+def _close_card_if_outside_slack(repo: Any, s: Settings, msg: dict[str, Any], outcome: str, by: str, channel: str) -> None:
+    """관리 화면이나 CLI에서 결정했을 때, 이미 올려 둔 Slack 승인 카드를 결과 메시지로 바꿔 버튼이 남지 않게 한다.
+    Slack 버튼(channel=slack)과 챗(chat_*)은 각자 카드를 바꾸므로 여기서 하지 않는다."""
+    from . import slack
+
+    if channel in ("slack", "chat_web", "chat_slack"):
+        return
+    ref = msg.get("slack_ref") or {}
+    if not (ref.get("channel") and ref.get("ts")):
+        return
+    try:
+        client = slack.get_client(s)
+        if client:
+            lead = repo.get_lead(msg["lead_id"])
+            client.update_message(ref["channel"], ref["ts"], slack.decided_blocks(lead.get("company_name"), msg.get("subject"), outcome, by),
+                                  f"메일 {outcome}: {lead.get('company_name')}")
+    except Exception:
+        logger.exception("Slack 승인 카드 닫기 실패: %s", msg.get("id"))
 
 
 def _find_option(msg: dict[str, Any], option_id: str) -> dict[str, Any]:

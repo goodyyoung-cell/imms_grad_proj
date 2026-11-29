@@ -564,6 +564,19 @@ def test_approval_card_has_subject_select_and_hook_line():
     assert "회사 소식" in ctx and "피드백 2건" in ctx
 
 
+def test_admin_decision_closes_the_slack_card_but_slack_and_chat_paths_do_not(repo, monkeypatch):
+    mid = make_pending(repo, monkeypatch)
+    repo.messages[mid]["slack_ref"] = {"channel": "C1", "ts": "100.1"}
+    client = FakeSlackClient()
+    monkeypatch.setattr(slack, "get_client", lambda s: client)
+    jobs.decide_message(mid, "rejected", "담당자", channel="slack", reason_code="tone", repo=repo, settings=load_settings())
+    assert client.updated == []                                        # Slack 버튼은 자기 카드를 직접 바꾼다
+    mid2 = make_pending(repo, monkeypatch)
+    repo.messages[mid2]["slack_ref"] = {"channel": "C1", "ts": "100.2"}
+    jobs.decide_message(mid2, "rejected", "담당자", channel="admin", reason_code="tone", repo=repo, settings=load_settings())
+    assert client.updated and client.updated[0]["ts"] == "100.2" and "반려" in client.updated[0]["text"]
+
+
 def test_slack_subject_select_updates_message_and_redraws_card(repo, monkeypatch):
     mid = make_pending(repo, monkeypatch)
     client = FakeSlackClient()
